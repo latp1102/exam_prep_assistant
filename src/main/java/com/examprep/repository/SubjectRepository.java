@@ -15,6 +15,8 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
     Optional<Subject> findByIdAndUserId(Long id, Long userId);
 
+    Optional<Subject> findByUserIdAndName(Long userId, String name);
+
     boolean existsByUserIdAndNameIgnoreCase(Long userId, String name);
 
     boolean existsByUserIdAndNameIgnoreCaseAndIdNot(Long userId, String name, Long id);

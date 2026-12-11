@@ -36,7 +36,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-this-secret-in-production-at-least-32-chars}
       AI_PROVIDER: ${AI_PROVIDER:-gemini}
       AI_API_KEY: ${AI_API_KEY:-}
-      AI_MODEL: ${AI_MODEL:-gemini-2.0-flash}
+      AI_MODEL: ${AI_MODEL:-gemini-3.8-flash}
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-30000}
       AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
       AI_DAILY_LIMIT_PER_USER: ${AI_DAILY_LIMIT_PER_USER:-30}
@@ -44,7 +44,7 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       BOOTSTRAP_ADMIN_FULL_NAME: ${BOOTSTRAP_ADMIN_FULL_NAME:-Administrator}
       FILE_STORAGE_DIR: /app/uploads
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:5173}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:5173,http://localhost:5174,http://localhost:5175,http://127.0.0.1,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175}
     volumes:
       - uploads-data:/app/uploads
     ports:

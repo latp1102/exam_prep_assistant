@@ -82,7 +82,7 @@ public class AICallLog {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     public enum CallType {
-        GENERATE_QUESTIONS, EXPLAIN_ANSWER, ANALYZE_RESULT
+        GENERATE_QUESTIONS, EXPLAIN_ANSWER, ANALYZE_RESULT, CHAT
     }
 
     public enum CallStatus {

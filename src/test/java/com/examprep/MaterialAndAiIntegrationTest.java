@@ -134,7 +134,7 @@ class MaterialAndAiIntegrationTest {
                 }
                 """;
         when(geminiAiClient.call(anyString(), anyString()))
-                .thenReturn(new AiRawResponse(aiJson, 120, 90, "gemini-2.0-flash"));
+                .thenReturn(new AiRawResponse(aiJson, 120, 90, "gemini-3.8-flash"));
 
         // Generate preview -> MUST NOT write to DB
         MvcResult previewRes = mockMvc.perform(post("/api/v1/ai/questions/generate")

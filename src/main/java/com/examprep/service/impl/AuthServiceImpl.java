@@ -14,6 +14,9 @@ import com.examprep.repository.RefreshTokenRepository;
 import com.examprep.repository.UserRepository;
 import com.examprep.security.JwtTokenProvider;
 import com.examprep.service.AuthService;
+import com.examprep.service.DefaultCurriculumSeeder;
+import com.examprep.service.DefaultQuestionSeeder;
+import com.examprep.service.DefaultSubjectSeeder;
 import com.examprep.util.RateLimiterService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,17 +39,26 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RateLimiterService rateLimiterService;
+    private final DefaultSubjectSeeder defaultSubjectSeeder;
+    private final DefaultCurriculumSeeder defaultCurriculumSeeder;
+    private final DefaultQuestionSeeder defaultQuestionSeeder;
 
     public AuthServiceImpl(UserRepository userRepository,
                            RefreshTokenRepository refreshTokenRepository,
                            PasswordEncoder passwordEncoder,
                            JwtTokenProvider jwtTokenProvider,
-                           RateLimiterService rateLimiterService) {
+                           RateLimiterService rateLimiterService,
+                           DefaultSubjectSeeder defaultSubjectSeeder,
+                           DefaultCurriculumSeeder defaultCurriculumSeeder,
+                           DefaultQuestionSeeder defaultQuestionSeeder) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.rateLimiterService = rateLimiterService;
+        this.defaultSubjectSeeder = defaultSubjectSeeder;
+        this.defaultCurriculumSeeder = defaultCurriculumSeeder;
+        this.defaultQuestionSeeder = defaultQuestionSeeder;
     }
 
     @Override
@@ -71,6 +83,9 @@ public class AuthServiceImpl implements AuthService {
         user.setStatus(User.Status.ACTIVE);
 
         User saved = userRepository.save(user);
+        defaultSubjectSeeder.seedIfEmpty(saved);
+        defaultCurriculumSeeder.seedForUser(saved);
+        defaultQuestionSeeder.seedForUser(saved);
         log.info("Registered new user id={}", saved.getId());
         return UserResponse.from(saved);
     }

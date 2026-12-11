@@ -9,7 +9,7 @@ public class AiProperties {
 
     private String provider = "gemini";
     private String apiKey = "";
-    private String model = "gemini-2.0-flash";
+    private String model = "gemini-3.8-flash";
     private int timeoutMs = 30000;
     private int maxRetries = 2;
     private int dailyLimitPerUser = 30;

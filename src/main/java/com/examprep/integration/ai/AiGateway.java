@@ -38,6 +38,11 @@ public class AiGateway {
                                                 AICallLog.CallType callType,
                                                 String systemPrompt,
                                                 String userPrompt) {
+        if (aiProperties.getApiKey() == null || aiProperties.getApiKey().isBlank()) {
+            throw new AIServiceException(HttpStatus.SERVICE_UNAVAILABLE, "AI_NOT_CONFIGURED",
+                    "AI chưa được cấu hình. Hãy thiết lập AI_API_KEY trong file .env rồi khởi động lại API.");
+        }
+
         LocalDateTime startOfDay = LocalDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay();
         long callsToday = aiCallLogRepository.countCallsSince(user.getId(), startOfDay);
         if (callsToday >= aiProperties.getDailyLimitPerUser()) {

@@ -4,7 +4,13 @@ import com.examprep.dto.request.LoginRequest;
 import com.examprep.dto.request.RefreshTokenRequest;
 import com.examprep.dto.request.RegisterRequest;
 import com.examprep.dto.request.SubjectRequest;
+import com.examprep.dto.request.CreateExamRequest;
+import com.examprep.entity.Question;
 import com.examprep.entity.User;
+import com.examprep.repository.ChapterRepository;
+import com.examprep.repository.LessonRepository;
+import com.examprep.repository.QuestionRepository;
+import com.examprep.repository.SubjectRepository;
 import com.examprep.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +37,10 @@ class AuthAndIdorIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserRepository userRepository;
+    @Autowired private SubjectRepository subjectRepository;
+    @Autowired private ChapterRepository chapterRepository;
+    @Autowired private LessonRepository lessonRepository;
+    @Autowired private QuestionRepository questionRepository;
 
     @Test
     void authLifecycleAndIdorIsolation() throws Exception {
@@ -47,6 +57,27 @@ class AuthAndIdorIntegrationTest {
         User savedA = userRepository.findByEmail("usera@test.com").orElseThrow();
         assertNotEquals("Pass1234", savedA.getPasswordHash());
         assertTrue(savedA.getPasswordHash().startsWith("$2"));
+        assertEquals(18, subjectRepository.countByUserId(savedA.getId()));
+        for (String courseName : new String[] {
+                "Đại số tuyến tính",
+                "Toán rời rạc",
+                "Cấu trúc dữ liệu và giải thuật",
+                "Lập trình hướng đối tượng",
+                "Hệ điều hành",
+                "Kiến trúc máy tính",
+                "Công nghệ phần mềm",
+                "Phân tích thiết kế hệ thống"
+        }) {
+            var course = subjectRepository.findByUserIdAndName(savedA.getId(), courseName).orElseThrow();
+            assertTrue(questionRepository.countByUserIdAndSubjectIdAndStatus(
+                    savedA.getId(), course.getId(), Question.Status.ACTIVE) >= 40, courseName);
+        }
+        var algorithmsSubject = subjectRepository.findByUserIdAndName(
+                savedA.getId(), "Cấu trúc dữ liệu và giải thuật").orElseThrow();
+        var mathSubject = subjectRepository.findByUserIdAndName(savedA.getId(), "THPT - Toán").orElseThrow();
+        var mathChapters = chapterRepository.findBySubjectIdOrderByOrderIndexAscIdAsc(mathSubject.getId());
+        assertEquals(9, mathChapters.size());
+        assertEquals(2, lessonRepository.countByChapterId(mathChapters.get(0).getId()));
 
         // 2. Duplicate email -> 409
         mockMvc.perform(post("/api/v1/auth/register")
@@ -73,6 +104,26 @@ class AuthAndIdorIntegrationTest {
         JsonNode loginJsonA = objectMapper.readTree(loginResA.getResponse().getContentAsString(StandardCharsets.UTF_8));
         String accessA = loginJsonA.path("data").path("accessToken").asText();
         String refreshA = loginJsonA.path("data").path("refreshToken").asText();
+        MvcResult examResult = mockMvc.perform(post("/api/v1/exams")
+                        .header("Authorization", "Bearer " + accessA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CreateExamRequest(
+                                algorithmsSubject.getId(), null, "PTIT - 40 câu", 40, null, 60))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode examJson = objectMapper.readTree(
+                examResult.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertEquals(40, examJson.path("data").path("totalQuestions").asInt());
+        JsonNode examQuestions = examJson.path("data").path("questions");
+        assertEquals(40, examQuestions.size());
+        assertEquals(4, examQuestions.get(0).path("options").size());
+
+        mockMvc.perform(get("/api/v1/lessons")
+                        .param("chapterId", mathChapters.get(0).getId().toString())
+                        .header("Authorization", "Bearer " + accessA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].name").isNotEmpty())
+                .andExpect(jsonPath("$.data[0].learningObjective").isNotEmpty());
 
         // 6. Refresh token rotation
         MvcResult refreshRes = mockMvc.perform(post("/api/v1/auth/refresh")
@@ -120,6 +171,10 @@ class AuthAndIdorIntegrationTest {
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(delete("/api/v1/subjects/" + subjectIdA)
+                        .header("Authorization", "Bearer " + accessB))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/lessons")
+                        .param("chapterId", mathChapters.get(0).getId().toString())
                         .header("Authorization", "Bearer " + accessB))
                 .andExpect(status().isNotFound());
 

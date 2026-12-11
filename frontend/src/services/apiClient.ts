@@ -36,7 +36,8 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = tokenStorage.getAccess();
-  if (token && config.headers) {
+  const isAuthEndpoint = config.url?.includes('/auth/');
+  if (token && !isAuthEndpoint && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

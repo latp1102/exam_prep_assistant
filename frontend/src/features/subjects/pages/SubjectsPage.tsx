@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Trash2, Edit2, FolderOpen, Search, X } from 'lucide-react';
+import { Plus, Trash2, Edit2, FolderOpen, Search, X, BookOpen } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../../../services/apiClient';
-import { ApiResponse, Chapter, PageResponse, Subject } from '../../../types/api';
+import { ApiResponse, Chapter, Lesson, PageResponse, Subject } from '../../../types/api';
 
 export const SubjectsPage: React.FC = () => {
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -19,6 +19,9 @@ export const SubjectsPage: React.FC = () => {
   // Selected subject chapters
   const [selectedSubject, setSelectedSubject] = useState<Subject | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [lessonsByChapter, setLessonsByChapter] = useState<Record<number, Lesson[]>>({});
+  const [expandedChapterId, setExpandedChapterId] = useState<number | null>(null);
+  const [lessonsLoadingId, setLessonsLoadingId] = useState<number | null>(null);
   const [chName, setChName] = useState('');
   const [chOrder, setChOrder] = useState(1);
   const [chapterEditingId, setChapterEditingId] = useState<number | null>(null);
@@ -83,6 +86,7 @@ export const SubjectsPage: React.FC = () => {
 
   const loadChapters = async (sub: Subject) => {
     setSelectedSubject(sub);
+    setExpandedChapterId(null);
     setChaptersLoading(true);
     setError('');
     try {
@@ -95,6 +99,29 @@ export const SubjectsPage: React.FC = () => {
       setError(extractErrorMessage(err));
     } finally {
       setChaptersLoading(false);
+    }
+  };
+
+  const toggleLessons = async (chapterId: number) => {
+    if (expandedChapterId === chapterId) {
+      setExpandedChapterId(null);
+      return;
+    }
+
+    setExpandedChapterId(chapterId);
+    if (lessonsByChapter[chapterId]) return;
+
+    setLessonsLoadingId(chapterId);
+    setError('');
+    try {
+      const res = await apiClient.get<ApiResponse<Lesson[]>>('/lessons', {
+        params: { chapterId },
+      });
+      setLessonsByChapter((current) => ({ ...current, [chapterId]: res.data.data }));
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setLessonsLoadingId(null);
     }
   };
 
@@ -280,6 +307,9 @@ export const SubjectsPage: React.FC = () => {
           <h2 className="text-base font-semibold text-slate-900 mb-3">
             {selectedSubject ? `Chương của: ${selectedSubject.name}` : 'Chọn môn học để quản lý chương'}
           </h2>
+          <p className="text-xs text-slate-500 mb-3">
+            Khung tham khảo; nội dung có thể khác theo bộ sách hoặc đề cương của trường.
+          </p>
           {selectedSubject && (
             <>
               <form onSubmit={handleAddChapter} className="space-y-2.5 mb-4">
@@ -318,18 +348,45 @@ export const SubjectsPage: React.FC = () => {
                   <p className="text-xs text-slate-400">Chưa có chương nào.</p>
                 ) : (
                   chapters.map((ch) => (
-                    <div
-                      key={ch.id}
-                      className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200"
-                    >
-                      <div>
-                        <p className="text-sm font-medium text-slate-800">{ch.name}</p>
-                        <p className="text-xs text-slate-400">Thứ tự: {ch.orderIndex}</p>
+                    <div key={ch.id} className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-800">{ch.name}</p>
+                          {ch.description && <p className="text-xs text-slate-600 mt-1">{ch.description}</p>}
+                          <p className="text-xs text-slate-400 mt-1">Thứ tự: {ch.orderIndex}</p>
+                        </div>
+                        <div className="flex gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => toggleLessons(ch.id)}
+                            aria-expanded={expandedChapterId === ch.id}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-xs text-indigo-700 hover:bg-indigo-50 rounded"
+                          >
+                            <BookOpen className="w-3.5 h-3.5" />
+                            Bài học
+                          </button>
+                          <button onClick={() => { setChapterEditingId(ch.id); setChName(ch.name); setChOrder(ch.orderIndex); }} className="p-1 text-slate-500 hover:bg-white rounded" title="Sửa chương"><Edit2 className="w-4 h-4" /></button>
+                          <button onClick={() => handleDeleteChapter(ch.id)} className="p-1 text-rose-500 hover:bg-rose-50 rounded" title="Xóa chương"><Trash2 className="w-4 h-4" /></button>
+                        </div>
                       </div>
-                      <div className="flex gap-1">
-                        <button onClick={() => { setChapterEditingId(ch.id); setChName(ch.name); setChOrder(ch.orderIndex); }} className="p-1 text-slate-500 hover:bg-white rounded" title="Sửa chương"><Edit2 className="w-4 h-4" /></button>
-                        <button onClick={() => handleDeleteChapter(ch.id)} className="p-1 text-rose-500 hover:bg-rose-50 rounded" title="Xóa chương"><Trash2 className="w-4 h-4" /></button>
-                      </div>
+                      {expandedChapterId === ch.id && (
+                        <div className="mt-3 border-t border-slate-200 pt-2 space-y-2">
+                          {lessonsLoadingId === ch.id ? (
+                            <p className="text-xs text-slate-500">Đang tải bài học...</p>
+                          ) : (lessonsByChapter[ch.id] || []).length === 0 ? (
+                            <p className="text-xs text-slate-400">Chưa có bài học trong chương này.</p>
+                          ) : (
+                            lessonsByChapter[ch.id].map((lesson) => (
+                              <div key={lesson.id} className="rounded-md bg-white p-2">
+                                <p className="text-xs font-medium text-slate-800">
+                                  {lesson.orderIndex}. {lesson.name}
+                                </p>
+                                <p className="text-xs text-slate-500 mt-1">{lesson.learningObjective}</p>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))
                 )}

@@ -43,6 +43,16 @@ export interface Chapter {
   updatedAt: string;
 }
 
+export interface Lesson {
+  id: number;
+  chapterId: number;
+  name: string;
+  learningObjective: string;
+  orderIndex: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Subject {
   id: number;
   name: string;

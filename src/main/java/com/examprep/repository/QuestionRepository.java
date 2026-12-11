@@ -20,6 +20,8 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
 
     long countByUserIdAndStatus(Long userId, Question.Status status);
 
+    long countByUserIdAndSubjectIdAndStatus(Long userId, Long subjectId, Question.Status status);
+
     @Query("SELECT q FROM Question q WHERE q.user.id = :userId AND q.status = 'ACTIVE' " +
            "AND (:subjectId IS NULL OR q.subject.id = :subjectId) " +
            "AND (:chapterId IS NULL OR q.chapter.id = :chapterId) " +

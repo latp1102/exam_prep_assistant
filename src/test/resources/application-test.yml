@@ -24,7 +24,7 @@ app:
   ai:
     provider: gemini
     api-key: test-dummy-key
-    model: gemini-2.0-flash
+    model: gemini-3.8-flash
     timeout-ms: 5000
     max-retries: 1
     daily-limit-per-user: 50

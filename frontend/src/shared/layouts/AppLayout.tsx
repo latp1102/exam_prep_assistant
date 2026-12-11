@@ -16,6 +16,7 @@ import {
   FolderKanban,
 } from 'lucide-react';
 import { useAuth } from '../../store/AuthContext';
+import { AiChatWidget } from '../../features/ai/components/AiChatWidget';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -136,6 +137,7 @@ export const AppLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+      <AiChatWidget />
     </div>
   );
 };
