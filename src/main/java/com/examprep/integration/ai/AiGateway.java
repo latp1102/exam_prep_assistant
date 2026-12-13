@@ -5,7 +5,6 @@ import com.examprep.entity.AICallLog;
 import com.examprep.entity.User;
 import com.examprep.exception.AIServiceException;
 import com.examprep.exception.BusinessException;
-import com.examprep.repository.AICallLogRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -22,16 +21,16 @@ public class AiGateway {
     private final GeminiAiClient geminiAiClient;
     private final OpenAiClient openAiClient;
     private final AiProperties aiProperties;
-    private final AICallLogRepository aiCallLogRepository;
+    private final AICallLogWriter aiCallLogWriter;
 
     public AiGateway(GeminiAiClient geminiAiClient,
                      OpenAiClient openAiClient,
                      AiProperties aiProperties,
-                     AICallLogRepository aiCallLogRepository) {
+                     AICallLogWriter aiCallLogWriter) {
         this.geminiAiClient = geminiAiClient;
         this.openAiClient = openAiClient;
         this.aiProperties = aiProperties;
-        this.aiCallLogRepository = aiCallLogRepository;
+        this.aiCallLogWriter = aiCallLogWriter;
     }
 
     public AiRawResponse executeWithRetryAndLog(User user,
@@ -44,7 +43,7 @@ public class AiGateway {
         }
 
         LocalDateTime startOfDay = LocalDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay();
-        long callsToday = aiCallLogRepository.countCallsSince(user.getId(), startOfDay);
+        long callsToday = aiCallLogWriter.countCallsSince(user.getId(), startOfDay);
         if (callsToday >= aiProperties.getDailyLimitPerUser()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED",
                     "Bạn đã đạt giới hạn số lần gọi AI trong ngày (" + aiProperties.getDailyLimitPerUser() + " lượt)");
@@ -110,7 +109,7 @@ public class AiGateway {
         entry.setPromptTokens(promptTokens);
         entry.setCompletionTokens(completionTokens);
         entry.setErrorMessage(errorMessage);
-        aiCallLogRepository.save(entry);
+        aiCallLogWriter.save(entry);
     }
 
     private String truncate(String s, int maxLen) {

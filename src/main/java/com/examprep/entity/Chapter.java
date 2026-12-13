@@ -24,6 +24,9 @@ public class Chapter {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "study_notes", columnDefinition = "TEXT")
+    private String studyNotes;
+
     @Column(name = "order_index", nullable = false)
     private int orderIndex = 0;
 
@@ -56,6 +59,9 @@ public class Chapter {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getStudyNotes() { return studyNotes; }
+    public void setStudyNotes(String studyNotes) { this.studyNotes = studyNotes; }
 
     public int getOrderIndex() { return orderIndex; }
     public void setOrderIndex(int orderIndex) { this.orderIndex = orderIndex; }

@@ -10,7 +10,11 @@ import com.examprep.repository.SubjectRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class DefaultCurriculumSeeder {
@@ -423,7 +427,26 @@ public class DefaultCurriculumSeeder {
     }
 
     private void seedCourse(Subject subject, CoursePlan course) {
-        if (chapterRepository.countBySubjectId(subject.getId()) > 0) {
+        List<Chapter> existingChapters = chapterRepository
+                .findBySubjectIdOrderByOrderIndexAscIdAsc(subject.getId());
+        if (!existingChapters.isEmpty()) {
+            Map<String, Chapter> chaptersByName = existingChapters.stream()
+                    .collect(Collectors.toMap(Chapter::getName, Function.identity()));
+            List<Chapter> chaptersToUpdate = new ArrayList<>();
+            for (ChapterPlan chapterPlan : course.chapters()) {
+                Chapter existingChapter = chaptersByName.get(chapterPlan.name());
+                if (existingChapter != null) {
+                    String studyNotes = createStudyNotes(chapterPlan);
+                    if (studyNotes.equals(existingChapter.getStudyNotes())) {
+                        continue;
+                    }
+                    existingChapter.setStudyNotes(studyNotes);
+                    chaptersToUpdate.add(existingChapter);
+                }
+            }
+            if (!chaptersToUpdate.isEmpty()) {
+                chapterRepository.saveAll(chaptersToUpdate);
+            }
             return;
         }
 
@@ -433,6 +456,7 @@ public class DefaultCurriculumSeeder {
             chapter.setSubject(subject);
             chapter.setName(chapterPlan.name());
             chapter.setDescription(chapterPlan.learningObjective());
+            chapter.setStudyNotes(createStudyNotes(chapterPlan));
             chapter.setOrderIndex(chapterOrder++);
             Chapter savedChapter = chapterRepository.save(chapter);
 
@@ -448,6 +472,24 @@ public class DefaultCurriculumSeeder {
             }
             lessonRepository.saveAll(lessons);
         }
+    }
+
+    private String createStudyNotes(ChapterPlan chapterPlan) {
+        StringBuilder notes = new StringBuilder()
+                .append("Mục tiêu chương:\n")
+                .append(chapterPlan.learningObjective())
+                .append("\n\nTrọng tâm từng bài:\n");
+
+        for (LessonPlan lesson : chapterPlan.lessons()) {
+            notes.append("- ").append(lesson.name()).append(": ")
+                    .append(lesson.learningObjective()).append('\n');
+        }
+
+        return notes.append("\nGợi ý ôn tập:\n")
+                .append("1. Tự trình bày lại mục tiêu của từng bài bằng lời của mình.\n")
+                .append("2. Ghi lại khái niệm, quy tắc hoặc phương pháp cần nhớ và tự làm bài tập minh họa.\n")
+                .append("3. Ôn lại phần còn chưa chắc rồi tự kiểm tra lần nữa.")
+                .toString();
     }
 
     private static CoursePlan course(String subjectName, ChapterPlan... chapters) {

@@ -17,6 +17,9 @@ import { ExamResultPage } from '../features/exams/pages/ExamResultPage';
 import { ExamHistoryPage } from '../features/exams/pages/ExamHistoryPage';
 import { LandingPage } from '../features/home/pages/LandingPage';
 import { ProjectPlannerPage } from '../features/project-planner/pages/ProjectPlannerPage';
+import { AdminDashboardPage } from '../features/admin/pages/AdminDashboardPage';
+import { AdminUsersPage } from '../features/admin/pages/AdminUsersPage';
+import { AdminAuditLogsPage } from '../features/admin/pages/AdminAuditLogsPage';
 
 export const App: React.FC = () => {
   return (
@@ -40,6 +43,14 @@ export const App: React.FC = () => {
               <Route path="/exams/:id/take" element={<ExamTakePage />} />
               <Route path="/exams/:id/result" element={<ExamResultPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+            </Route>
+          </Route>
+
+          <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
+            <Route element={<AppLayout />}>
+              <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+              <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
             </Route>
           </Route>
 

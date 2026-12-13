@@ -371,6 +371,12 @@ export const SubjectsPage: React.FC = () => {
                       </div>
                       {expandedChapterId === ch.id && (
                         <div className="mt-3 border-t border-slate-200 pt-2 space-y-2">
+                          {ch.studyNotes && (
+                            <section className="rounded-md border border-indigo-100 bg-indigo-50/70 p-3">
+                              <p className="text-xs font-semibold text-indigo-900">Ghi chú ôn tập tham khảo</p>
+                              <p className="mt-2 whitespace-pre-line text-xs leading-5 text-slate-700">{ch.studyNotes}</p>
+                            </section>
+                          )}
                           {lessonsLoadingId === ch.id ? (
                             <p className="text-xs text-slate-500">Đang tải bài học...</p>
                           ) : (lessonsByChapter[ch.id] || []).length === 0 ? (

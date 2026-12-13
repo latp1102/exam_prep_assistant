@@ -4,7 +4,7 @@ import com.examprep.config.AiProperties;
 import com.examprep.entity.AICallLog;
 import com.examprep.entity.User;
 import com.examprep.exception.AIServiceException;
-import com.examprep.repository.AICallLogRepository;
+import com.examprep.integration.ai.AICallLogWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,7 +21,7 @@ class AiGatewayTest {
 
     @Mock private GeminiAiClient geminiAiClient;
     @Mock private OpenAiClient openAiClient;
-    @Mock private AICallLogRepository aiCallLogRepository;
+    @Mock private AICallLogWriter aiCallLogWriter;
 
     private AiProperties aiProperties;
     private AiGateway aiGateway;
@@ -29,7 +29,7 @@ class AiGatewayTest {
     @BeforeEach
     void setUp() {
         aiProperties = new AiProperties();
-        aiGateway = new AiGateway(geminiAiClient, openAiClient, aiProperties, aiCallLogRepository);
+        aiGateway = new AiGateway(geminiAiClient, openAiClient, aiProperties, aiCallLogWriter);
     }
 
     @Test
@@ -40,6 +40,6 @@ class AiGatewayTest {
 
         assertEquals("AI_NOT_CONFIGURED", exception.getErrorCode());
         assertTrue(exception.getMessage().contains("AI_API_KEY"));
-        verifyNoInteractions(geminiAiClient, openAiClient, aiCallLogRepository);
+        verifyNoInteractions(geminiAiClient, openAiClient, aiCallLogWriter);
     }
 }

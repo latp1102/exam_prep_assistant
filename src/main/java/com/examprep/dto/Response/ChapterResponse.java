@@ -8,6 +8,7 @@ public record ChapterResponse(
         Long subjectId,
         String name,
         String description,
+        String studyNotes,
         int orderIndex,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
@@ -18,6 +19,7 @@ public record ChapterResponse(
                 chapter.getSubject().getId(),
                 chapter.getName(),
                 chapter.getDescription(),
+                chapter.getStudyNotes(),
                 chapter.getOrderIndex(),
                 chapter.getCreatedAt(),
                 chapter.getUpdatedAt()

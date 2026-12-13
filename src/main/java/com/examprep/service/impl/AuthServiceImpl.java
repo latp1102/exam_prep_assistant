@@ -14,6 +14,7 @@ import com.examprep.repository.RefreshTokenRepository;
 import com.examprep.repository.UserRepository;
 import com.examprep.security.JwtTokenProvider;
 import com.examprep.service.AuthService;
+import com.examprep.service.AuditLogService;
 import com.examprep.service.DefaultCurriculumSeeder;
 import com.examprep.service.DefaultQuestionSeeder;
 import com.examprep.service.DefaultSubjectSeeder;
@@ -38,6 +39,7 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final AuditLogService auditLogService;
     private final RateLimiterService rateLimiterService;
     private final DefaultSubjectSeeder defaultSubjectSeeder;
     private final DefaultCurriculumSeeder defaultCurriculumSeeder;
@@ -47,6 +49,7 @@ public class AuthServiceImpl implements AuthService {
                            RefreshTokenRepository refreshTokenRepository,
                            PasswordEncoder passwordEncoder,
                            JwtTokenProvider jwtTokenProvider,
+                           AuditLogService auditLogService,
                            RateLimiterService rateLimiterService,
                            DefaultSubjectSeeder defaultSubjectSeeder,
                            DefaultCurriculumSeeder defaultCurriculumSeeder,
@@ -55,6 +58,7 @@ public class AuthServiceImpl implements AuthService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.auditLogService = auditLogService;
         this.rateLimiterService = rateLimiterService;
         this.defaultSubjectSeeder = defaultSubjectSeeder;
         this.defaultCurriculumSeeder = defaultCurriculumSeeder;
@@ -86,6 +90,8 @@ public class AuthServiceImpl implements AuthService {
         defaultSubjectSeeder.seedIfEmpty(saved);
         defaultCurriculumSeeder.seedForUser(saved);
         defaultQuestionSeeder.seedForUser(saved);
+        auditLogService.record(saved.getId(), saved.getEmail(), "USER_REGISTERED", "USER", saved.getId(),
+                "Tài khoản mới được đăng ký");
         log.info("Registered new user id={}", saved.getId());
         return UserResponse.from(saved);
     }
@@ -111,7 +117,10 @@ public class AuthServiceImpl implements AuthService {
                     "ACCOUNT_LOCKED", "Tài khoản của bạn đã bị khóa");
         }
 
-        return issueTokensAndPersist(user);
+        AuthResponse response = issueTokensAndPersist(user);
+        auditLogService.record(user.getId(), user.getEmail(), "USER_LOGIN", "USER", user.getId(),
+                "Đăng nhập thành công");
+        return response;
     }
 
     @Override
@@ -151,6 +160,9 @@ public class AuthServiceImpl implements AuthService {
         refreshTokenRepository.findByTokenHash(hash).ifPresent(rt -> {
             rt.setRevoked(true);
             refreshTokenRepository.save(rt);
+            User user = rt.getUser();
+            auditLogService.record(user.getId(), user.getEmail(), "USER_LOGOUT", "USER", user.getId(),
+                    "Đăng xuất thành công");
         });
     }
 

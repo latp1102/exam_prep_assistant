@@ -19,7 +19,7 @@ public record AiChatRequest(
             String role,
 
             @NotBlank(message = "Nội dung tin nhắn không được để trống")
-            @Size(max = 1000, message = "Tin nhắn tối đa 1000 ký tự")
+            @Size(max = 4000, message = "Nội dung hội thoại tối đa 4000 ký tự mỗi tin")
             String content
     ) {}
 }

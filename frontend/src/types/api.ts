@@ -38,6 +38,7 @@ export interface Chapter {
   subjectId: number;
   name: string;
   description?: string;
+  studyNotes?: string;
   orderIndex: number;
   createdAt: string;
   updatedAt: string;
@@ -216,4 +217,24 @@ export interface DashboardData {
     advice: string;
     suggestedQuestionCount: number;
   }[];
+}
+
+export interface AdminDashboardData {
+  totalUsers: number;
+  activeUsers: number;
+  lockedUsers: number;
+  administratorCount: number;
+  registrationsLast7Days: number;
+  recentAuditLogs: AuditLog[];
+}
+
+export interface AuditLog {
+  id: number;
+  actorUserId: number | null;
+  actorEmail: string;
+  action: string;
+  targetType: string;
+  targetId: number | null;
+  details: string | null;
+  createdAt: string;
 }

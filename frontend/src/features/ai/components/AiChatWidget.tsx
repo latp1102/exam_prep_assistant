@@ -47,7 +47,10 @@ export const AiChatWidget: React.FC = () => {
 
     try {
       const response = await apiClient.post<ApiResponse<AiChatResponse>>('/ai/chat', {
-        messages: nextMessages.slice(-12),
+        messages: nextMessages.slice(-12).map((message) => ({
+          ...message,
+          content: message.content.slice(0, 4000),
+        })),
       }, {
         timeout: 100000,
       });
@@ -203,7 +206,10 @@ export const AiChatWidget: React.FC = () => {
                 <Send className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1.5 text-center text-[11px] text-slate-400">Hội thoại chỉ lưu trong phiên hiện tại.</p>
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Hội thoại chỉ lưu trong phiên hiện tại.</span>
+              <span className={input.length >= 900 ? 'text-amber-600' : ''}>{input.length}/1000</span>
+            </div>
           </form>
         </section>
       )}
