@@ -1,49 +1,64 @@
-# 17. DevOps & Deployment Plan
+# 17. DevOps & Deployment
 
-## 17.1. Kiến trúc Container (`docker-compose.yml`)
-Hệ thống gồm 3–4 container chạy trên cùng Docker bridge network `examprep-net`:
-1. **`db` (`mysql:8.0`)**:
-   - Charset `utf8mb4`, collation `utf8mb4_unicode_ci`, timezone UTC.
-   - Volume `db-data:/var/lib/mysql` đảm bảo không mất dữ liệu khi restart.
-   - Healthcheck `mysqladmin ping` trước khi `api` khởi động.
-2. **`api` (Spring Boot Java 17)**:
-   - Multi-stage `Dockerfile`: stage build dùng Gradle/JDK 17, stage runtime dùng `eclipse-temurin:17-jre-alpine`.
-   - Biến môi trường: `SPRING_DATASOURCE_*`, `JWT_SECRET`, `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `FILE_STORAGE_DIR`.
-   - Volume `uploads-data:/app/uploads` lưu tài liệu ngoài webroot.
-   - Healthcheck `GET /actuator/health`.
-3. **`web` (React + Nginx Reverse Proxy)**:
-   - Multi-stage `frontend/Dockerfile`: stage 1 `node:20-alpine` (`npm ci && npm run build`), stage 2 `nginx:alpine`.
-   - Nginx phục vụ static React SPA (`try_files $uri $uri/ /index.html`), proxy `/api/` và `/swagger-ui/` về `http://api:8080`.
-   - Cấu hình `client_max_body_size 25M` (vượt ngưỡng 20MB upload để backend trả `413` đúng chuẩn), gzip, và security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+This document describes the checked-in local Docker Compose setup and the additional work required before a public production deployment. No public deployment URL, domain, TLS termination, or automatic deployment workflow is configured in this repository.
 
-## 17.2. Cấu hình Biến môi trường (`.env`)
-| Biến | Mô tả | Ghi chú bảo mật |
-|------|-------|-----------------|
-| `MYSQL_DATABASE` | `exam_prep` | — |
-| `MYSQL_USER` / `MYSQL_PASSWORD` | Tài khoản DB | Không dùng mặc định yếu ở prod |
-| `MYSQL_ROOT_PASSWORD` | Mật khẩu root MySQL | Chỉ nội bộ Docker |
-| `JWT_SECRET` | Chuỗi ký JWT ≥ 32 ký tự (256-bit) | Bắt buộc random mạnh ở prod |
-| `AI_PROVIDER` | `gemini` hoặc `openai` | `gemini` mặc định |
-| `AI_API_KEY` | API key của provider | Chỉ nằm ở backend env |
-| `AI_MODEL` | `gemini-2.0-flash` / `gemini-1.5-flash` | Cấu hình linh hoạt |
-| `CORS_ALLOWED_ORIGINS` | Origin frontend | Giới hạn domain thực tế |
+## 17.1. Docker Compose topology
 
-## 17.3. CI/CD Pipeline (`.github/workflows/ci.yml`)
-Chạy tự động trên `push` (`main`, `develop`) và `pull_request`:
-1. **Backend Job**:
-   - Checkout code, setup JDK 17 + Gradle cache.
-   - Chạy `./gradlew test` (unit + integration test trên H2 MySQL mode).
-   - Chạy `./gradlew bootJar` xác nhận đóng gói thành công.
-2. **Frontend Job**:
-   - Setup Node 20, `npm ci`, `npx tsc --noEmit`, `npm run build`.
-3. **Docker Verify Job**:
-   - Build Docker image cho backend và frontend để đảm bảo Dockerfile không lỗi cú pháp.
+`docker-compose.yml` runs three services on Docker Compose's default network:
 
-## 17.4. Quy trình triển khai lên VPS (Ubuntu Linux)
-1. Cài đặt Docker Engine & Docker Compose plugin trên VPS; mở port `80`, `443` trên UFW firewall.
-2. Clone repository về `/opt/exam-prep-assistant`.
-3. Tạo file `.env` từ `.env.example` với `JWT_SECRET`, `MYSQL_PASSWORD`, `AI_API_KEY` thật.
-4. Chạy `docker compose up -d --build`.
-5. Kiểm tra trạng thái: `docker compose ps`, `curl http://localhost/api/actuator/health` (hoặc `/actuator/health`).
-6. Cấu hình SSL/TLS (Certbot + Let's Encrypt hoặc Nginx host reverse proxy sang port `80` container) để bật HTTPS bắt buộc.
-7. Thiết lập cron backup MySQL hằng ngày (`mysqldump` ra thư mục backup ngoài container).
+1. **`db`** — MySQL 8.0, with a persistent `db-data` volume and a `mysqladmin ping` health check. Container port 3306 is published to host port `MYSQL_HOST_PORT` (default 3307).
+2. **`api`** — built from the root `Dockerfile`. The multi-stage image builds with Gradle 8.12/JDK 17 and runs on Eclipse Temurin 17 JRE. It waits for the database health check and stores uploaded files in `uploads-data`. Host port defaults to 8080.
+3. **`web`** — built from `frontend/Dockerfile`. The image builds the React/Vite app with Node 20 (`npm install`, `npm run build`) and serves it using Nginx 1.27 Alpine on host port 80. The mounted `nginx/nginx.conf` serves the SPA and proxies `/api/`, `/actuator/health`, `/swagger-ui/` and `/v3/api-docs` to the API.
+
+MySQL and uploaded files persist in named Docker volumes. Compose currently defines no health checks for `api` or `web`; the API health endpoint is available at `/actuator/health`.
+
+## 17.2. Local setup and environment
+
+Copy `.env.example` to `.env` and set at least unique `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, and a random `JWT_SECRET` of 32 or more characters. Set `AI_API_KEY` for Gemini/OpenAI features; an AI key is not needed for non-AI learning flows. Set both `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` only if an initial administrator is needed.
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Local endpoints:
+
+- Web: `http://localhost`
+- API health: `http://localhost/actuator/health`
+- Swagger UI: `http://localhost/swagger-ui/index.html`
+- OpenAPI JSON: `http://localhost/v3/api-docs`
+- Direct API port (also published): `http://localhost:8080`
+
+Compose's example/default values are for local development only. Do not expose the database, default credentials, or development JWT secret to an untrusted network. `docker compose down -v` deletes database and upload data.
+
+## 17.3. Test and CI commands
+
+Backend tests use H2 with MySQL compatibility mode and do not require a separately running MySQL server:
+
+```powershell
+.\gradlew.bat test bootJar
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+The checked-in `.github/workflows/ci.yml` runs backend `gradle test bootJar` and frontend `npm install` plus `npm run build` on pushes and pull requests targeting `main` or `develop`. It does **not** currently run frontend unit tests or build/scan Docker images.
+
+## 17.4. Production deployment checklist (not yet implemented)
+
+Before exposing this application publicly:
+
+1. Provision a domain and configure DNS, firewall rules, and HTTPS/TLS termination. The checked-in Nginx config listens on port 80 only; it has no TLS listener or HSTS header. Put a maintained TLS reverse proxy/load balancer in front of it, or add and test a production TLS configuration.
+2. Provide strong, unique secrets and database credentials through the deployment platform's secret manager. Do not commit `.env` or real AI credentials. Restrict `CORS_ALLOWED_ORIGINS` to the deployed frontend origin.
+3. Reassess the published database/API ports, network exposure, upload/storage capacity, access controls, resource limits, and logging/monitoring for the chosen host.
+4. Configure and test scheduled database backups and restore procedures; the Compose file provides persistent volumes, not a backup job.
+5. Configure a real AI provider key only if AI features are enabled. Verify provider/model availability, quotas, and cost controls.
+6. Deploy a pinned release, run database migration and smoke tests, then verify registration/login, uploads, exams, dashboard, and recovery from service/database restarts.
+
+No VPS/domain, production secrets, sample login, public demo URL, automatic deployment workflow, TLS certificate, or backup schedule is supplied by the repository. These are deployment prerequisites, not features currently delivered by the Compose configuration.

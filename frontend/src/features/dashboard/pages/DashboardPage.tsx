@@ -8,6 +8,7 @@ import {
   TrendingUp,
   AlertTriangle,
   Sparkles,
+  RotateCcw,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -19,12 +20,16 @@ import {
   Tooltip,
 } from 'recharts';
 import { apiClient, extractErrorMessage } from '../../../services/apiClient';
-import { ApiResponse, DashboardData } from '../../../types/api';
+import { ApiResponse, DashboardData, ExamSummary, PageResponse } from '../../../types/api';
+import { selectStudyGuidance } from '../utils/selectStudyGuidance.js';
 
 export const DashboardPage: React.FC = () => {
   const [data, setData] = useState<DashboardData | null>(null);
+  const [recentExams, setRecentExams] = useState<ExamSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState('');
+  const [historyError, setHistoryError] = useState('');
 
   useEffect(() => {
     apiClient
@@ -32,6 +37,14 @@ export const DashboardPage: React.FC = () => {
       .then((res) => setData(res.data.data))
       .catch((err) => setError(extractErrorMessage(err)))
       .finally(() => setLoading(false));
+
+    apiClient
+      .get<ApiResponse<PageResponse<ExamSummary>>>('/exams/history', {
+        params: { page: 0, size: 10 },
+      })
+      .then((res) => setRecentExams(res.data.data.items))
+      .catch((err) => setHistoryError(extractErrorMessage(err)))
+      .finally(() => setHistoryLoading(false));
   }, []);
 
   if (loading) {
@@ -63,6 +76,7 @@ export const DashboardPage: React.FC = () => {
     score: Number(p.score),
     subject: p.subjectName,
   }));
+  const { activeExam, reviewExam } = selectStudyGuidance(recentExams);
 
   return (
     <div className="space-y-6">
@@ -108,6 +122,64 @@ export const DashboardPage: React.FC = () => {
           );
         })}
       </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">Tiếp tục học</h2>
+            <p className="mt-1 text-sm text-slate-500">Tiếp tục bài thi còn dang dở hoặc xem lại câu trả lời chưa đúng.</p>
+          </div>
+          <Link to="/exams/history" className="text-sm font-medium text-indigo-600 hover:underline">
+            Lịch sử thi
+          </Link>
+        </div>
+        {historyLoading ? (
+          <p className="text-sm text-slate-500">Đang tải bài thi gần đây...</p>
+        ) : historyError ? (
+          <p role="status" className="text-sm text-rose-700">Không thể tải lịch sử thi: {historyError}</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {activeExam && (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Bài thi đang làm</p>
+                <p className="mt-1 font-semibold text-slate-900">{activeExam.title}</p>
+                <p className="mt-1 text-sm text-slate-600">{activeExam.subjectName} · {activeExam.totalQuestions} câu</p>
+                <Link
+                  to={`/exams/${activeExam.examId}/take`}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+                >
+                  <ClipboardCheck className="h-4 w-4" />
+                  Tiếp tục bài thi
+                </Link>
+              </div>
+            )}
+            {reviewExam && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Ôn câu trả lời sai</p>
+                <p className="mt-1 font-semibold text-slate-900">{reviewExam.title}</p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {reviewExam.subjectName} · {reviewExam.wrongCount} câu sai
+                </p>
+                <Link
+                  to={`/exams/${reviewExam.examId}/result`}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-700 px-3 py-2 text-sm font-medium text-white hover:bg-amber-800"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Xem lại đáp án
+                </Link>
+              </div>
+            )}
+            {!activeExam && !reviewExam && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm text-slate-600">Chưa có bài thi đang làm hoặc câu sai gần đây để ôn lại.</p>
+                <Link to="/exams/new" className="mt-3 inline-block text-sm font-semibold text-indigo-600 hover:underline">
+                  Tạo bài thi luyện tập →
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Progress Chart + Weak Topics */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

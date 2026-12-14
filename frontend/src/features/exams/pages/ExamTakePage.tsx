@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Clock, Flag, Send } from 'lucide-react';
 import { apiClient, extractErrorMessage } from '../../../services/apiClient';
 import { ApiResponse, ExamDetail } from '../../../types/api';
+import { ExamAnswerSaveQueue } from '../utils/ExamAnswerSaveQueue.js';
 
 export const ExamTakePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -14,7 +15,7 @@ export const ExamTakePage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const examRef = useRef<ExamDetail | null>(null);
-  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saveQueue = useRef(new ExamAnswerSaveQueue());
   const submittingRef = useRef(false);
   const deadlineRef = useRef<number | null>(null);
 
@@ -67,14 +68,16 @@ export const ExamTakePage: React.FC = () => {
     setExam(updatedExam);
     setError('');
 
-    const request = saveQueue.current.then(async () => {
+    const request = saveQueue.current.enqueue(async () => {
       await apiClient.put<ApiResponse<ExamDetail>>(`/exams/${currentExam.examId}/answers`, {
         questionId,
         selectedOptionId: selectedOptionId !== undefined ? selectedOptionId : undefined,
         flagged: flagged !== undefined ? flagged : undefined,
       });
     });
-    saveQueue.current = request.catch(async (err) => {
+    try {
+      await request;
+    } catch (err) {
       setError(extractErrorMessage(err));
       try {
         const res = await apiClient.get<ApiResponse<ExamDetail>>(`/exams/${currentExam.examId}`);
@@ -83,11 +86,6 @@ export const ExamTakePage: React.FC = () => {
       } catch (refreshError) {
         setError(extractErrorMessage(refreshError));
       }
-    });
-    try {
-      await saveQueue.current;
-    } catch {
-      // The queue handles and displays save failures.
     }
   };
 
@@ -98,8 +96,7 @@ export const ExamTakePage: React.FC = () => {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await saveQueue.current;
-      await apiClient.post(`/exams/${currentExam.examId}/submit`);
+      await saveQueue.current.runWhenSaved(() => apiClient.post(`/exams/${currentExam.examId}/submit`));
       navigate(`/exams/${currentExam.examId}/result`, { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err));

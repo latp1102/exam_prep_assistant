@@ -327,7 +327,7 @@
 ### FR-EXAM-003 – Lưu câu trả lời & đánh dấu
 - **Actor:** Student
 - **Main Flow:** PUT answer (questionId, selectedOptionId, flagged) → upsert `exam_questions`.
-- **Exception Flow:** Exam đã nộp → 409 `EXAM_ALREADY_SUBMITTED`; option không thuộc câu → 400.
+- **Exception Flow:** Exam đã nộp → 409 `EXAM_ALREADY_SUBMITTED`; option không thuộc câu → 400; nếu lưu đáp án thất bại, hiển thị lỗi và không cho nộp bài cho đến khi lưu thành công.
 - **Acceptance Criteria:** AC1 lưu/khôi phục đáp án đúng; AC2 sửa sau khi nộp bị chặn.
 
 ### FR-EXAM-004 – Nộp bài & chấm điểm

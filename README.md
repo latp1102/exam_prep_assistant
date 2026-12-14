@@ -1,91 +1,120 @@
+# AI Study Assistant
 
-# AI Study Assistant – Trợ lý ôn thi thông minh
+Ứng dụng web ôn thi cá nhân: quản lý môn học và tài liệu, xây dựng ngân hàng câu hỏi, tạo câu hỏi bằng AI có bước duyệt, làm bài thi có giới hạn thời gian và xem lại kết quả. Dự án cũng có workspace lập kế hoạch cá nhân, lưu theo tài khoản và hỗ trợ nhập/xuất Excel.
 
-Dự án cá nhân phát triển trong **20 ngày** theo mô hình **Solo Agile (4 Sprint × 5 ngày)**.
-Nền tảng web hỗ trợ sinh viên quản lý môn học và tài liệu (PDF/DOCX), trích xuất văn bản tự động, sinh câu hỏi trắc nghiệm bằng AI có bước **kiểm duyệt trước khi lưu**, thi thử có giới hạn thời gian, chấm điểm tự động bất biến, thống kê chủ đề yếu và giải thích đáp án bằng AI.
+> **Trạng thái demo:** repository hiện chưa có môi trường demo công khai hoặc tài khoản mẫu. Có thể chạy cục bộ theo hướng dẫn bên dưới; không có URL triển khai hay thông tin đăng nhập công khai để cung cấp.
 
-Ứng dụng cũng có module **Quản lý dự án cá nhân** để theo dõi thông tin dự án, mục tiêu, tính năng, task theo tuần, kế hoạch tuần, rủi ro, nhật ký và tài nguyên; tiến độ, giờ làm, task quá hạn và cảnh báo tải được tổng hợp từ dữ liệu đã nhập. Module hỗ trợ nhập và xuất workbook `.xlsx` theo template quản lý dự án cá nhân.
+## Tính năng hiện có
 
-## Tech Stack
+- Đăng ký/đăng nhập, hồ sơ cá nhân và xác thực JWT với refresh token.
+- Quản lý môn học, chương và bài học; tải tài liệu PDF/DOCX tối đa 20 MB và theo dõi trạng thái trích xuất.
+- Quản lý câu hỏi thủ công; sinh câu hỏi từ tài liệu bằng Gemini hoặc OpenAI ở chế độ xem trước, sau đó người dùng chọn và duyệt trước khi lưu.
+- Tạo đề thi theo môn/chương, độ khó, số câu và thời lượng; lưu câu trả lời, nộp bài và xem lại đáp án đúng/sai. Có thể yêu cầu AI giải thích đáp án trên trang kết quả.
+- Dashboard lấy thống kê từ bài thi đã lưu: tiến độ điểm, chủ đề có ít nhất 2 câu trả lời và tỷ lệ đúng dưới 60%, cùng gợi ý luyện chương. Lịch sử thi hỗ trợ tiếp tục bài chưa nộp và mở lại kết quả.
+- Project Planner lưu mục tiêu, tính năng, task, kế hoạch tuần, rủi ro, nhật ký và tài nguyên; có nhập/xuất workbook `.xlsx`.
+- Trang quản trị dành cho ADMIN: tổng quan, người dùng và audit logs.
 
-| Lớp | Công nghệ |
-|-----|-----------|
-| **Backend** | Java 17, Spring Boot 3.2.2, Spring Security, JWT (Access + Refresh rotation), Spring Data JPA, Flyway, Gradle |
-| **Frontend** | React 18, Vite, TypeScript, React Router v6, Axios, Tailwind CSS, Recharts, Lucide Icons |
-| **Database** | MySQL 8.0 (`utf8mb4_unicode_ci`) |
-| **Tài liệu** | Apache PDFBox (`.pdf`), Apache POI (`.docx`) |
-| **AI** | Google Gemini API / OpenAI API (Structured JSON Output, validation, retry, rate limit, `ai_call_logs`) |
-| **DevOps** | Docker, Docker Compose, Nginx Reverse Proxy, GitHub Actions CI |
+Các tính năng AI cần API key hợp lệ. Các chức năng học tập không dùng AI vẫn có thể chạy mà không cấu hình key.
 
----
+## Công nghệ và kiến trúc
 
-## Khởi chạy nhanh với Docker Compose
+- **Frontend:** React 18, TypeScript, Vite, React Router, Axios, Tailwind CSS, Recharts.
+- **Backend:** Java 17, Spring Boot 3.2.2, Spring Security, JWT, Spring Data JPA, Flyway, Gradle.
+- **Database:** MySQL 8; backend tests dùng H2 ở chế độ tương thích MySQL.
+- **Tích hợp:** Gemini/OpenAI; PDFBox và Apache POI cho PDF/DOCX; Apache POI cho workbook.
+- **Chạy container:** Docker Compose với ba dịch vụ `db`, `api`, `web`; Nginx phục vụ SPA và proxy API.
 
-1. Tạo file `.env` từ mẫu:
+```text
+Browser → Nginx (React SPA, port 80) → Spring Boot API (port 8080)
+                                      ├─ MySQL 8
+                                      ├─ uploads volume
+                                      └─ Gemini/OpenAI (outbound, khi dùng AI)
+```
+
+API có base path `/api/v1`; các trang đăng nhập được bảo vệ dùng API theo tài khoản hiện tại. Chi tiết request/response xem [đặc tả API](docs/11-api-specification.md), kiến trúc xem [tài liệu kiến trúc](docs/10-system-architecture.md).
+
+## Chạy nhanh bằng Docker Compose
+
+Cần Docker Engine và Docker Compose plugin. Từ thư mục gốc:
+
+1. Tạo `.env` từ mẫu, rồi đổi các mật khẩu và secret trước khi chạy:
+
    ```bash
    cp .env.example .env
    ```
-   Cập nhật `JWT_SECRET` (≥ 32 ký tự), `MYSQL_PASSWORD` và `AI_API_KEY` (Gemini/OpenAI API key). Để tạo admin lần đầu, đặt `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` (có thể đặt tên qua `BOOTSTRAP_ADMIN_FULL_NAME`).
 
-2. Khởi chạy toàn bộ hệ thống (`db` + `api` + `web`/Nginx):
+   Đặt `JWT_SECRET` ngẫu nhiên dài ít nhất 32 ký tự, `MYSQL_PASSWORD` và `MYSQL_ROOT_PASSWORD`. Đặt `AI_API_KEY` nếu muốn dùng sinh câu hỏi/giải thích AI. Có thể đặt cả `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` để tạo admin khi khởi động lần đầu; để trống nếu không cần.
+
+2. Build và chạy:
+
    ```bash
    docker compose up -d --build
    ```
 
-3. Truy cập:
-   - **Ứng dụng Web:** http://localhost
-   - **Swagger API Docs:** http://localhost/swagger-ui.html
-   - **Health Check:** http://localhost/actuator/health
+3. Mở:
+   - Web: <http://localhost>
+   - Health: <http://localhost/actuator/health>
+   - Swagger UI: <http://localhost/swagger-ui/index.html>
+   - OpenAPI JSON: <http://localhost/v3/api-docs>
 
-Admin bootstrap chỉ được tạo nếu email chưa tồn tại. Nếu email đã thuộc tài khoản thường, ứng dụng dừng khởi động thay vì tự nâng quyền; nếu email đã là admin, mật khẩu hiện tại không bị thay đổi.
+Đăng ký người dùng tại `/register` hoặc dùng tài khoản admin đã bootstrap. Không có tài khoản demo mặc định. Dữ liệu MySQL và tài liệu tải lên được giữ trong Docker volumes; `docker compose down -v` sẽ xóa các volumes này.
 
----
+## Chạy frontend/backend riêng
 
-## Khởi chạy phát triển (Local Dev)
+### Backend
 
-### 1. Backend (Java 17 + MySQL 8)
-- Khởi động MySQL 8 (hoặc chạy `docker compose up -d db`).
-- Thiết lập biến môi trường (`AI_API_KEY`, `JWT_SECRET`, `SPRING_DATASOURCE_*`) hoặc dùng cấu hình mặc định dev trong `src/main/resources/application.yml`.
-- Chạy ứng dụng & kiểm thử:
-  ```bash
-  gradle test
-  gradle bootRun
-  ```
+Cần JDK 17; không cần MySQL để chạy test:
 
-### 2. Frontend (Node.js 20+)
+```powershell
+.\gradlew.bat test
+.\gradlew.bat bootRun
+```
+
+`bootRun` dùng MySQL theo cấu hình `src/main/resources/application.yml` (mặc định `localhost:3306`, database `exam_prep`, user `root`). Nếu dùng database khác, đặt `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` và `JWT_SECRET` trong môi trường trước khi chạy. Có thể khởi động riêng MySQL Compose bằng `docker compose up -d db`; host port mặc định là `3307`, nên cần đặt datasource URL thành `jdbc:mysql://localhost:3307/exam_prep?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC` cùng username/password đã cấu hình trong `.env`.
+
+### Frontend
+
+Cần Node.js 20+. Backend cần chạy tại `http://localhost:8080`; Vite proxy `/api` đến địa chỉ này theo mặc định. Tại thư mục `frontend`:
+
 ```bash
-cd frontend
-npm install
+npm ci
 npm run dev
 ```
-Truy cập http://localhost:5173 (Vite tự proxy `/api` về `http://localhost:8080`).
 
----
+Mở <http://localhost:5173>. Có thể đổi proxy bằng `VITE_API_PROXY_TARGET`.
 
-## Tài liệu Dự án & Kế hoạch Triển khai (`docs/`)
+## Kiểm tra
 
-| # | File | Nội dung |
-|---|------|----------|
-| 0 | [docs/KE_HOACH_TRIEN_KHAI.md](docs/KE_HOACH_TRIEN_KHAI.md) | Kế hoạch triển khai tổng thể & 3 điều chỉnh chiến lược |
-| 1 | [docs/01-project-overview.md](docs/01-project-overview.md) | Project Overview, Scope, MVP |
-| 2 | [docs/02-srs.md](docs/02-srs.md) | SRS Chương 1–2 (Introduction, Overall Description) |
-| 3 | [docs/03-functional-requirements.md](docs/03-functional-requirements.md) | SRS Chương 3 – Functional Requirements (`FR-*`) |
-| 4 | [docs/04-non-functional-requirements.md](docs/04-non-functional-requirements.md) | SRS Chương 4 – Non-functional Requirements (`NFR-*`) |
-| 5 | [docs/05-interface-requirements.md](docs/05-interface-requirements.md) | SRS Chương 5 – External Interface Requirements |
-| 6 | [docs/06-database-design.md](docs/06-database-design.md) | SRS Chương 6 – Database Design & ERD |
-| 7 | [docs/07-ai-requirements.md](docs/07-ai-requirements.md) | SRS Chương 7 – AI Requirements & Prompt/JSON Schema |
-| 8 | [docs/08-acceptance-criteria.md](docs/08-acceptance-criteria.md) | SRS Chương 8 – Acceptance Criteria |
-| 9 | [docs/09-use-cases.md](docs/09-use-cases.md) | Use Case Specification |
-| 10 | [docs/10-system-architecture.md](docs/10-system-architecture.md) | Kiến trúc hệ thống & cấu trúc source code |
-| 11 | [docs/11-api-specification.md](docs/11-api-specification.md) | API Specification (`/api/v1/*`) |
-| 12 | [docs/12-product-backlog.md](docs/12-product-backlog.md) | Product Backlog & Sprint Backlog |
-| 13 | [docs/13-sprint-plan.md](docs/13-sprint-plan.md) | Sprint Plan 20 ngày |
-| 14 | [docs/14-daily-tasks.md](docs/14-daily-tasks.md) | Daily Task Breakdown Ngày 1–20 |
-| 15 | [docs/15-testing-strategy.md](docs/15-testing-strategy.md) | Testing Strategy & Test Cases |
-| 16 | [docs/16-github-workflow.md](docs/16-github-workflow.md) | Git Flow & Commit Convention |
-| 17 | [docs/17-devops-deployment.md](docs/17-devops-deployment.md) | Docker, Nginx, CI/CD & VPS Deployment Plan |
-| 18 | [docs/18-risk-management.md](docs/18-risk-management.md) | Risk Management |
-| 19 | [docs/19-definition-of-done.md](docs/19-definition-of-done.md) | Definition of Done |
-| 20 | [docs/20-final-acceptance-checklist.md](docs/20-final-acceptance-checklist.md) | Final Acceptance Checklist |
+Chạy từ các thư mục tương ứng:
 
-File quản lý tiến độ bảng tính: [Template_quản_lý_dự_án_cá_nhân.xlsx](Template_quản_lý_dự_án_cá_nhân.xlsx).
+```powershell
+# Backend tests và đóng gói
+.\gradlew.bat test bootJar
+
+# Frontend tests và production build
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+Frontend tests dùng Node.js test runner; build chạy TypeScript compiler và Vite. CI hiện chạy `gradle test bootJar` và `npm install`/`npm run build`; workflow chưa chạy frontend unit tests hoặc build Docker images.
+
+## Luồng demo gợi ý
+
+1. Đăng ký, đăng nhập, tạo môn học và chương.
+2. Tạo câu hỏi thủ công hoặc tải PDF/DOCX. Để demo AI, cấu hình API key, chờ tài liệu ở trạng thái `READY`, sinh câu hỏi xem trước, chọn/chỉnh sửa và duyệt lưu.
+3. Tạo đề thi, trả lời một số câu rồi nộp. Trang kết quả hiển thị đáp án và hỗ trợ yêu cầu giải thích AI.
+4. Quay lại Dashboard để xem điểm, chủ đề yếu khi đã đủ dữ liệu, tiếp tục bài đang làm hoặc mở lại một bài có câu sai. Gợi ý yếu chỉ xuất hiện khi có tối thiểu 2 câu đã chấm trong chương và độ chính xác dưới 60%.
+5. Tuỳ chọn: mở Project Planner, nhập workbook mẫu ở `Template_quản_lý_dự_án_cá_nhân.xlsx`, chỉnh sửa và xuất workbook.
+
+Để có dữ liệu dashboard có ý nghĩa, cần hoàn thành bài thi; số liệu được tính từ dữ liệu tài khoản, không có dữ liệu mẫu dựng sẵn.
+
+## Tài liệu
+
+- [Tổng quan dự án](docs/01-project-overview.md)
+- [Kiến trúc hệ thống](docs/10-system-architecture.md)
+- [Đặc tả API](docs/11-api-specification.md)
+- [Chiến lược kiểm thử](docs/15-testing-strategy.md)
+- [Kế hoạch triển khai](docs/17-devops-deployment.md)
+- [Kế hoạch triển khai dự án](docs/KE_HOACH_TRIEN_KHAI.md)
