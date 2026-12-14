@@ -9,6 +9,7 @@ import com.examprep.dto.response.UserResponse;
 public interface AuthService {
     UserResponse register(RegisterRequest request);
     AuthResponse login(LoginRequest request);
+    AuthResponse loginWithGoogle(String credential);
     AuthResponse refresh(RefreshTokenRequest request);
     void logout(RefreshTokenRequest request);
 }

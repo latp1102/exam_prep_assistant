@@ -1,6 +1,7 @@
 package com.examprep.controller;
 
 import com.examprep.dto.request.LoginRequest;
+import com.examprep.dto.request.GoogleLoginRequest;
 import com.examprep.dto.request.RefreshTokenRequest;
 import com.examprep.dto.request.RegisterRequest;
 import com.examprep.dto.response.ApiResponse;
@@ -31,6 +32,11 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("Đăng nhập thành công", authService.login(request)));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<ApiResponse<AuthResponse>> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đăng nhập Google thành công", authService.loginWithGoogle(request.credential())));
     }
 
     @PostMapping("/refresh")

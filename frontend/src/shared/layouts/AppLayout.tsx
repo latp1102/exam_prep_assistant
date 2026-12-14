@@ -108,13 +108,18 @@ export const AppLayout: React.FC = () => {
   return (
     <div className="flex min-h-screen w-full bg-slate-50">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-6">
+        <button
+          type="button"
+          onClick={() => navigate('/dashboard')}
+          aria-label="Về trang chính"
+          className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-6 text-left"
+        >
           <GraduationCap className="h-7 w-7 text-indigo-600" />
           <div>
             <p className="font-bold leading-tight text-slate-900">AI Study</p>
             <p className="text-xs text-slate-500">Trợ lý ôn thi</p>
           </div>
-        </div>
+        </button>
         <div className="flex-1 overflow-y-auto p-4">
           <Navigation isAdmin={user?.role === 'ADMIN'} />
         </div>
@@ -141,10 +146,15 @@ export const AppLayout: React.FC = () => {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            aria-label="Về trang chính"
+            className="flex min-w-0 items-center gap-2 text-left"
+          >
             <GraduationCap className="h-6 w-6 shrink-0 text-indigo-600" />
             <span className="truncate font-bold text-slate-900">AI Study Assistant</span>
-          </div>
+          </button>
         </header>
 
         {mobileOpen && (
@@ -152,13 +162,21 @@ export const AppLayout: React.FC = () => {
             <button type="button" aria-label="Đóng menu" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-slate-950/40" />
             <aside role="dialog" aria-modal="true" aria-label="Menu điều hướng" className="relative flex h-full w-[min(20rem,85vw)] flex-col bg-white shadow-2xl">
               <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-                <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    navigate('/dashboard');
+                  }}
+                  aria-label="Về trang chính"
+                  className="flex items-center gap-2 text-left"
+                >
                   <GraduationCap className="h-7 w-7 text-indigo-600" />
                   <div>
                     <p className="font-bold leading-tight text-slate-900">AI Study</p>
                     <p className="text-xs text-slate-500">Trợ lý ôn thi</p>
                   </div>
-                </div>
+                </button>
                 <button type="button" onClick={() => setMobileOpen(false)} aria-label="Đóng menu" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
                   <X className="h-5 w-5" />
                 </button>

@@ -18,6 +18,7 @@ import com.examprep.service.AuditLogService;
 import com.examprep.service.DefaultCurriculumSeeder;
 import com.examprep.service.DefaultQuestionSeeder;
 import com.examprep.service.DefaultSubjectSeeder;
+import com.examprep.service.GoogleIdentityService;
 import com.examprep.util.RateLimiterService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -44,6 +46,7 @@ public class AuthServiceImpl implements AuthService {
     private final DefaultSubjectSeeder defaultSubjectSeeder;
     private final DefaultCurriculumSeeder defaultCurriculumSeeder;
     private final DefaultQuestionSeeder defaultQuestionSeeder;
+    private final GoogleIdentityService googleIdentityService;
 
     public AuthServiceImpl(UserRepository userRepository,
                            RefreshTokenRepository refreshTokenRepository,
@@ -53,7 +56,8 @@ public class AuthServiceImpl implements AuthService {
                            RateLimiterService rateLimiterService,
                            DefaultSubjectSeeder defaultSubjectSeeder,
                            DefaultCurriculumSeeder defaultCurriculumSeeder,
-                           DefaultQuestionSeeder defaultQuestionSeeder) {
+                           DefaultQuestionSeeder defaultQuestionSeeder,
+                           GoogleIdentityService googleIdentityService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -63,6 +67,7 @@ public class AuthServiceImpl implements AuthService {
         this.defaultSubjectSeeder = defaultSubjectSeeder;
         this.defaultCurriculumSeeder = defaultCurriculumSeeder;
         this.defaultQuestionSeeder = defaultQuestionSeeder;
+        this.googleIdentityService = googleIdentityService;
     }
 
     @Override
@@ -120,6 +125,43 @@ public class AuthServiceImpl implements AuthService {
         AuthResponse response = issueTokensAndPersist(user);
         auditLogService.record(user.getId(), user.getEmail(), "USER_LOGIN", "USER", user.getId(),
                 "Đăng nhập thành công");
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public AuthResponse loginWithGoogle(String credential) {
+        GoogleIdentityService.GoogleProfile profile = googleIdentityService.verify(credential);
+        String email = profile.email().trim().toLowerCase(Locale.ROOT);
+        rateLimiterService.checkLimit("google-login:" + email, 15, 60_000L,
+                "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút");
+
+        User user = userRepository.findByEmail(email).orElseGet(() -> {
+            User newUser = new User();
+            newUser.setEmail(email);
+            newUser.setFullName(profile.fullName().isBlank() ? email : profile.fullName());
+            newUser.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
+            newUser.setRole(User.Role.STUDENT);
+            newUser.setStatus(User.Status.ACTIVE);
+
+            User saved = userRepository.save(newUser);
+            defaultSubjectSeeder.seedIfEmpty(saved);
+            defaultCurriculumSeeder.seedForUser(saved);
+            defaultQuestionSeeder.seedForUser(saved);
+            auditLogService.record(saved.getId(), saved.getEmail(), "USER_REGISTERED", "USER", saved.getId(),
+                    "Tài khoản được tạo bằng Google");
+            log.info("Registered Google user id={}", saved.getId());
+            return saved;
+        });
+
+        if (user.getStatus() == User.Status.LOCKED) {
+            throw new BusinessException(HttpStatus.FORBIDDEN,
+                    "ACCOUNT_LOCKED", "Tài khoản của bạn đã bị khóa");
+        }
+
+        AuthResponse response = issueTokensAndPersist(user);
+        auditLogService.record(user.getId(), user.getEmail(), "USER_LOGIN", "USER", user.getId(),
+                "Đăng nhập bằng Google thành công");
         return response;
     }
 

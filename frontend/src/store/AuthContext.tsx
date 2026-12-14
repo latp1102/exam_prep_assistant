@@ -6,6 +6,7 @@ interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
   register: (email: string, fullName: string, password: string, confirmPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -18,6 +19,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     const res = await apiClient.post<ApiResponse<AuthData>>('/auth/login', { email, password });
+    tokenStorage.setAuth(res.data.data);
+    setUser(res.data.data.user);
+  };
+
+  const loginWithGoogle = async (credential: string) => {
+    const res = await apiClient.post<ApiResponse<AuthData>>('/auth/google', { credential });
     tokenStorage.setAuth(res.data.data);
     setUser(res.data.data.user);
   };
@@ -50,6 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         isAuthenticated: Boolean(user && tokenStorage.getAccess()),
         login,
+        loginWithGoogle,
         register,
         logout,
         refreshUser,
