@@ -16,7 +16,7 @@ export const ExamSetupPage: React.FC = () => {
   const [chapterId, setChapterId] = useState<number | ''>(
     searchParams.get('chapterId') ? Number(searchParams.get('chapterId')) : ''
   );
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(searchParams.get('title') || '');
   const [questionCount, setQuestionCount] = useState(10);
   const [difficulty, setDifficulty] = useState<Difficulty | ''>('');
   const [durationMinutes, setDurationMinutes] = useState(15);

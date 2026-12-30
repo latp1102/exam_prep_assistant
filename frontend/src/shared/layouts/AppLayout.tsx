@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   BookOpen,
+  ChevronDown,
   ClipboardCheck,
   FileText,
   FolderKanban,
@@ -84,25 +85,52 @@ export const AppLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
 
   useEffect(() => {
     setMobileOpen(false);
+    setAccountMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!mobileOpen && !accountMenuOpen && !logoutDialogOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false);
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        setAccountMenuOpen(false);
+        setLogoutDialogOpen(false);
+      }
     };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [mobileOpen]);
+  }, [mobileOpen, accountMenuOpen, logoutDialogOpen]);
 
-  const handleLogout = async () => {
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (event.target instanceof Node && !accountMenuRef.current?.contains(event.target)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+  }, [accountMenuOpen]);
+
+  const confirmLogout = async () => {
+    setLogoutLoading(true);
     setMobileOpen(false);
-    await logout();
-    navigate('/login');
+    try {
+      await logout();
+      setLogoutDialogOpen(false);
+      setAccountMenuOpen(false);
+      navigate('/login', { replace: true });
+    } finally {
+      setLogoutLoading(false);
+    }
   };
 
   return (
@@ -123,26 +151,16 @@ export const AppLayout: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-4">
           <Navigation isAdmin={user?.role === 'ADMIN'} />
         </div>
-        <div className="border-t border-slate-200 p-4">
-          <div className="mb-3 px-2">
-            <p className="truncate text-sm font-semibold text-slate-800">{user?.fullName}</p>
-            <p className="truncate text-xs text-slate-500">{user?.email}</p>
-          </div>
-          <button onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 transition hover:bg-rose-50">
-            <LogOut className="h-4 w-4" />
-            Đăng xuất
-          </button>
-        </div>
       </aside>
 
       <div className="flex w-0 min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-3 sm:px-4 lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white px-3 sm:px-4 lg:px-6">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Mở menu điều hướng"
             aria-expanded={mobileOpen}
-            className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -150,11 +168,58 @@ export const AppLayout: React.FC = () => {
             type="button"
             onClick={() => navigate('/dashboard')}
             aria-label="Về trang chính"
-            className="flex min-w-0 items-center gap-2 text-left"
+            className="flex min-w-0 items-center gap-2 text-left lg:hidden"
           >
             <GraduationCap className="h-6 w-6 shrink-0 text-indigo-600" />
             <span className="truncate font-bold text-slate-900">AI Study Assistant</span>
           </button>
+          <div className="flex-1" />
+          <div ref={accountMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setAccountMenuOpen((open) => !open)}
+              aria-label="Mở menu tài khoản"
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-2.5 text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-indigo-100 text-indigo-700">
+                <UserIcon className="h-5 w-5" />
+              </span>
+              <span className="hidden max-w-40 truncate text-sm font-semibold sm:block">{user?.fullName || 'Tài khoản'}</span>
+              <ChevronDown className={`h-4 w-4 text-slate-500 transition ${accountMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {accountMenuOpen && (
+              <div role="menu" className="absolute right-0 top-full z-50 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-xl">
+                <div className="border-b border-slate-100 px-4 py-3">
+                  <p className="truncate text-sm font-semibold text-slate-900">{user?.fullName}</p>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">{user?.email}</p>
+                </div>
+                <Link
+                  role="menuitem"
+                  to="/profile"
+                  onClick={() => setAccountMenuOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
+                >
+                  <UserIcon className="h-4 w-4 text-slate-500" />
+                  Hồ sơ tài khoản
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    setLogoutDialogOpen(true);
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-medium text-rose-600 hover:bg-rose-50"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Đăng xuất
+                </button>
+              </div>
+            )}
+          </div>
         </header>
 
         {mobileOpen && (
@@ -184,14 +249,6 @@ export const AppLayout: React.FC = () => {
               <div className="flex-1 overflow-y-auto p-4">
                 <Navigation isAdmin={user?.role === 'ADMIN'} onNavigate={() => setMobileOpen(false)} />
               </div>
-              <div className="border-t border-slate-200 p-4">
-                <p className="truncate px-2 text-sm font-semibold text-slate-800">{user?.fullName}</p>
-                <p className="mb-3 truncate px-2 text-xs text-slate-500">{user?.email}</p>
-                <button onClick={handleLogout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50">
-                  <LogOut className="h-4 w-4" />
-                  Đăng xuất
-                </button>
-              </div>
             </aside>
           </div>
         )}
@@ -201,6 +258,49 @@ export const AppLayout: React.FC = () => {
         </main>
       </div>
       <AiChatWidget />
+      {logoutDialogOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" role="presentation">
+          <button
+            type="button"
+            aria-label="Hủy đăng xuất"
+            onClick={() => setLogoutDialogOpen(false)}
+            className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+          />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-dialog-title"
+            aria-describedby="logout-dialog-description"
+            className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          >
+            <div className="mb-4 grid h-11 w-11 place-items-center rounded-full bg-rose-50 text-rose-600">
+              <LogOut className="h-5 w-5" />
+            </div>
+            <h2 id="logout-dialog-title" className="text-lg font-bold text-slate-900">Xác nhận đăng xuất</h2>
+            <p id="logout-dialog-description" className="mt-2 text-sm leading-6 text-slate-600">
+              Bạn có chắc muốn đăng xuất khỏi tài khoản này không?
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={logoutLoading}
+                onClick={() => setLogoutDialogOpen(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={logoutLoading}
+                onClick={() => void confirmLogout()}
+                className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {logoutLoading ? 'Đang đăng xuất…' : 'Đăng xuất'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 };

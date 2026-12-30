@@ -8,8 +8,10 @@ const LandingPage = lazy(() => import('../features/home/pages/LandingPage').then
 const LoginPage = lazy(() => import('../features/auth/pages/LoginPage').then((module) => ({ default: module.LoginPage })));
 const RegisterPage = lazy(() => import('../features/auth/pages/RegisterPage').then((module) => ({ default: module.RegisterPage })));
 const ProfilePage = lazy(() => import('../features/auth/pages/ProfilePage').then((module) => ({ default: module.ProfilePage })));
+const LegalPage = lazy(() => import('../features/auth/pages/LegalPage').then((module) => ({ default: module.LegalPage })));
 const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage').then((module) => ({ default: module.DashboardPage })));
 const SubjectsPage = lazy(() => import('../features/subjects/pages/SubjectsPage').then((module) => ({ default: module.SubjectsPage })));
+const SubjectDetailPage = lazy(() => import('../features/subjects/pages/SubjectDetailPage').then((module) => ({ default: module.SubjectDetailPage })));
 const MaterialsPage = lazy(() => import('../features/materials/pages/MaterialsPage').then((module) => ({ default: module.MaterialsPage })));
 const QuestionsPage = lazy(() => import('../features/questions/pages/QuestionsPage').then((module) => ({ default: module.QuestionsPage })));
 const AiGeneratorPage = lazy(() => import('../features/ai/pages/AiGeneratorPage').then((module) => ({ default: module.AiGeneratorPage })));
@@ -25,18 +27,21 @@ const AdminAuditLogsPage = lazy(() => import('../features/admin/pages/AdminAudit
 export const App: React.FC = () => {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Suspense fallback={<div className="p-8 text-center text-slate-500" role="status">Loading page...</div>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/terms" element={<LegalPage />} />
+            <Route path="/privacy" element={<LegalPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/project-planner" element={<ProjectPlannerPage />} />
                 <Route path="/subjects" element={<SubjectsPage />} />
+                <Route path="/subjects/:subjectId" element={<SubjectDetailPage />} />
                 <Route path="/materials" element={<MaterialsPage />} />
                 <Route path="/questions" element={<QuestionsPage />} />
                 <Route path="/ai-generator" element={<AiGeneratorPage />} />

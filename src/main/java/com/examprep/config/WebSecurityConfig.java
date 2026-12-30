@@ -31,7 +31,7 @@ public class WebSecurityConfig {
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
 
-    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost}")
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost,https://localhost:5173,https://localhost:5174,https://localhost:5175,https://localhost}")
     private String allowedOrigins;
 
     public WebSecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,

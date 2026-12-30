@@ -41,11 +41,14 @@ services:
       AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
       AI_DAILY_LIMIT_PER_USER: ${AI_DAILY_LIMIT_PER_USER:-30}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      FACEBOOK_GRAPH_VERSION: ${FACEBOOK_GRAPH_VERSION:-v27.0}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       BOOTSTRAP_ADMIN_FULL_NAME: ${BOOTSTRAP_ADMIN_FULL_NAME:-Administrator}
       FILE_STORAGE_DIR: /app/uploads
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:5173,http://localhost:5174,http://localhost:5175,http://127.0.0.1,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:5173,http://localhost:5174,http://localhost:5175,https://localhost,https://localhost:5173,https://localhost:5174,https://localhost:5175,http://127.0.0.1,http://127.0.0.1:5173,http://127.0.0.1:5174,http://127.0.0.1:5175,https://127.0.0.1,https://127.0.0.1:5173,https://127.0.0.1:5174,https://127.0.0.1:5175}
     volumes:
       - uploads-data:/app/uploads
     ports:
@@ -57,6 +60,8 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        VITE_FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+        VITE_FACEBOOK_GRAPH_VERSION: ${FACEBOOK_GRAPH_VERSION:-v27.0}
     container_name: examprep-web
     restart: unless-stopped
     depends_on:

@@ -24,6 +24,12 @@ public class Lesson {
     @Column(name = "learning_objective", nullable = false, columnDefinition = "TEXT")
     private String learningObjective;
 
+    @Column(name = "video_url", length = 2048)
+    private String videoUrl;
+
+    @Column(name = "lesson_content", columnDefinition = "LONGTEXT")
+    private String content;
+
     @Column(name = "order_index", nullable = false)
     private int orderIndex = 0;
 
@@ -56,6 +62,12 @@ public class Lesson {
 
     public String getLearningObjective() { return learningObjective; }
     public void setLearningObjective(String learningObjective) { this.learningObjective = learningObjective; }
+
+    public String getVideoUrl() { return videoUrl; }
+    public void setVideoUrl(String videoUrl) { this.videoUrl = videoUrl; }
+
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
 
     public int getOrderIndex() { return orderIndex; }
     public void setOrderIndex(int orderIndex) { this.orderIndex = orderIndex; }

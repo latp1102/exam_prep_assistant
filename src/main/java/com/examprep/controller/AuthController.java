@@ -2,6 +2,7 @@ package com.examprep.controller;
 
 import com.examprep.dto.request.LoginRequest;
 import com.examprep.dto.request.GoogleLoginRequest;
+import com.examprep.dto.request.FacebookLoginRequest;
 import com.examprep.dto.request.RefreshTokenRequest;
 import com.examprep.dto.request.RegisterRequest;
 import com.examprep.dto.response.ApiResponse;
@@ -37,6 +38,11 @@ public class AuthController {
     @PostMapping("/google")
     public ResponseEntity<ApiResponse<AuthResponse>> loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request) {
         return ResponseEntity.ok(ApiResponse.ok("Đăng nhập Google thành công", authService.loginWithGoogle(request.credential())));
+    }
+
+    @PostMapping("/facebook")
+    public ResponseEntity<ApiResponse<AuthResponse>> loginWithFacebook(@Valid @RequestBody FacebookLoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.ok("Đăng nhập Facebook thành công", authService.loginWithFacebook(request.accessToken())));
     }
 
     @PostMapping("/refresh")

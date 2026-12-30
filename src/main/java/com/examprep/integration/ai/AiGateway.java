@@ -5,10 +5,14 @@ import com.examprep.entity.AICallLog;
 import com.examprep.entity.User;
 import com.examprep.exception.AIServiceException;
 import com.examprep.exception.BusinessException;
+import com.examprep.repository.AICallLogRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -21,29 +25,28 @@ public class AiGateway {
     private final GeminiAiClient geminiAiClient;
     private final OpenAiClient openAiClient;
     private final AiProperties aiProperties;
-    private final AICallLogWriter aiCallLogWriter;
+    private final AICallLogRepository aiCallLogRepository;
+    private final TransactionTemplate requiresNewTx;
 
     public AiGateway(GeminiAiClient geminiAiClient,
                      OpenAiClient openAiClient,
                      AiProperties aiProperties,
-                     AICallLogWriter aiCallLogWriter) {
+                     AICallLogRepository aiCallLogRepository,
+                     PlatformTransactionManager transactionManager) {
         this.geminiAiClient = geminiAiClient;
         this.openAiClient = openAiClient;
         this.aiProperties = aiProperties;
-        this.aiCallLogWriter = aiCallLogWriter;
+        this.aiCallLogRepository = aiCallLogRepository;
+        this.requiresNewTx = new TransactionTemplate(transactionManager);
+        this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     public AiRawResponse executeWithRetryAndLog(User user,
                                                 AICallLog.CallType callType,
                                                 String systemPrompt,
                                                 String userPrompt) {
-        if (aiProperties.getApiKey() == null || aiProperties.getApiKey().isBlank()) {
-            throw new AIServiceException(HttpStatus.SERVICE_UNAVAILABLE, "AI_NOT_CONFIGURED",
-                    "AI chưa được cấu hình. Hãy thiết lập AI_API_KEY trong file .env rồi khởi động lại API.");
-        }
-
         LocalDateTime startOfDay = LocalDateTime.now(ZoneOffset.UTC).toLocalDate().atStartOfDay();
-        long callsToday = aiCallLogWriter.countCallsSince(user.getId(), startOfDay);
+        long callsToday = aiCallLogRepository.countCallsSince(user.getId(), startOfDay);
         if (callsToday >= aiProperties.getDailyLimitPerUser()) {
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMIT_EXCEEDED",
                     "Bạn đã đạt giới hạn số lần gọi AI trong ngày (" + aiProperties.getDailyLimitPerUser() + " lượt)");
@@ -109,7 +112,7 @@ public class AiGateway {
         entry.setPromptTokens(promptTokens);
         entry.setCompletionTokens(completionTokens);
         entry.setErrorMessage(errorMessage);
-        aiCallLogWriter.save(entry);
+        requiresNewTx.executeWithoutResult(tx -> aiCallLogRepository.save(entry));
     }
 
     private String truncate(String s, int maxLen) {

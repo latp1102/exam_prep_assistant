@@ -114,7 +114,46 @@
 | **Mô tả** | Xóa chương |
 | **Authentication** | Access token required (owner) |
 
-## 11.4. Material APIs
+## 11.4. Lesson APIs
+
+### GET /api/v1/lessons?chapterId={id}
+| Thuộc tính | Giá trị |
+|------------|---------|
+| **Mô tả** | Liệt kê bài học trong chương theo thứ tự |
+| **Authentication** | Access token required (owner chapter) |
+| **Response (200)** | Danh sách gồm `id`, `chapterId`, `name`, `learningObjective`, `videoUrl`, `content`, `orderIndex` |
+| **Response (404)** | Chương không tồn tại hoặc không thuộc user hiện tại |
+
+### POST /api/v1/lessons
+| Thuộc tính | Giá trị |
+|------------|---------|
+| **Mô tả** | Tạo bài học trong chương thuộc user hiện tại |
+| **Authentication** | Access token required (owner chapter) |
+| **Request Body** | ```json { "chapterId": 1, "name": "Bài 1", "learningObjective": "Mục tiêu", "videoUrl": "https://...", "content": "Nội dung", "orderIndex": 1 }``` |
+| **Response (201)** | Bài học vừa tạo |
+| **Response (400)** | Dữ liệu không hợp lệ |
+| **Response (404)** | Chương không tồn tại hoặc không thuộc user hiện tại |
+| **Response (409)** | Tên bài học đã tồn tại trong chương |
+
+### PUT /api/v1/lessons/{id}
+| Thuộc tính | Giá trị |
+|------------|---------|
+| **Mô tả** | Cập nhật bài học; có thể chuyển sang chương khác thuộc cùng user |
+| **Authentication** | Access token required (owner bài học và chương đích) |
+| **Request Body** | Cùng cấu trúc với `POST /api/v1/lessons` |
+| **Response (200)** | Bài học sau cập nhật |
+| **Response (404)** | Bài học/chương không tồn tại hoặc không thuộc user hiện tại |
+| **Response (409)** | Tên bài học đã tồn tại trong chương đích |
+
+### DELETE /api/v1/lessons/{id}
+| Thuộc tính | Giá trị |
+|------------|---------|
+| **Mô tả** | Xóa bài học |
+| **Authentication** | Access token required (owner lesson) |
+| **Response (204)** | Xóa thành công |
+| **Response (404)** | Bài học không tồn tại hoặc không thuộc user hiện tại |
+
+## 11.5. Material APIs
 
 ### POST /api/v1/materials/upload
 | Thuộc tính | Giá trị |
@@ -145,7 +184,7 @@
 | **Mô tả** | Xóa tài liệu |
 | **Authentication** | Access token required (owner) |
 
-## 11.5. Question Bank APIs
+## 11.6. Question Bank APIs
 
 ### GET /api/v1/questions
 | Thuộc tính | Giá trị |
@@ -181,7 +220,7 @@
 | **Mô tả** | Xóa câu hỏi |
 | **Authentication** | Access token required (owner) |
 
-## 11.6. AI Question Generation APIs
+## 11.7. AI Question Generation APIs
 
 ### POST /api/v1/ai/questions/generate
 | Thuộc tính | Giá trị |
@@ -204,7 +243,7 @@
 | **Response (400)** | Có câu không hợp lệ → lỗi chi tiết |
 | **Response (422)** | Không đủ câu hợp lệ |
 
-## 11.7. Examination APIs
+## 11.8. Examination APIs
 
 ### POST /api/v1/exams
 | Thuộc thuộc tính | Giá trị |
@@ -238,7 +277,7 @@
 | **Response (200)** | ```json { "success": true, "data": { "examId": 1, "score": 8.5, "correctCount": 13, "wrongCount": 7, "status": "SUBMITTED", "submittedAt": "2026-..." }, "timestamp": "..." }``` |
 | **Response (409)** | Đã nộp trước đó (idempotent) |
 
-## 11.8. Analytics & Dashboard APIs
+## 11.9. Analytics & Dashboard APIs
 
 ### GET /api/v1/analytics/dashboard
 | Thuộc tính | Giá trị |
@@ -256,7 +295,7 @@
 |------------|---------|
 | **Mô tả** | Thống kê theo chương |
 
-## 11.9. AI Explanation APIs
+## 11.10. AI Explanation APIs
 
 ### POST /api/v1/ai/explain
 | Thuộc tính | Giá trị |
@@ -267,7 +306,7 @@
 | **Response (200)** | ```json { "success": true, "data": { "correctExplanation": "Vì sao đúng...", "wrongExplanations": [{"option": "A","reason":"Sai vì..."}], "keyPoints": ["Điểm 1","Điểm 2"], "grounded": true }, "timestamp": "..." }``` |
 | **Response (403)** | `grounded=false` khi thiếu contexte |
 
-## 11.10. Error Response Standards
+## 11.11. Error Response Standards
 
 | HTTP | Code | Mô tả |
 |------|------|-------|

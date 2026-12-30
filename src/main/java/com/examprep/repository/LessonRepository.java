@@ -11,5 +11,9 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
 
     List<Lesson> findByChapterIdOrderByOrderIndexAscIdAsc(Long chapterId);
 
+    boolean existsByChapterIdAndNameIgnoreCase(Long chapterId, String name);
+
+    boolean existsByChapterIdAndNameIgnoreCaseAndIdNot(Long chapterId, String name, Long id);
+
     long countByChapterId(Long chapterId);
 }

@@ -195,7 +195,7 @@ export const LandingPage: React.FC = () => {
               <span className="brand-mark"><GraduationCap /></span>
               <span><strong>AI Study</strong><small>Trợ lý ôn thi</small></span>
             </Link>
-            <p>Nền tảng ôn luyện thông minh dành cho học sinh THCS và THPT.</p>
+            <p>Nền tảng ôn luyện thông minh dành cho học sinh THPT và Đại học.</p>
           </div>
           <div><h3>Học tập</h3><Link to="/subjects">Môn học</Link><Link to="/exams/new">Thi thử</Link><Link to="/questions">Ngân hàng câu hỏi</Link></div>
           <div><h3>Tài khoản</h3><Link to="/login">Đăng nhập</Link><Link to="/register">Đăng ký</Link><Link to="/profile">Hồ sơ</Link></div>

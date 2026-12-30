@@ -8,6 +8,8 @@ public record LessonResponse(
         Long chapterId,
         String name,
         String learningObjective,
+        String videoUrl,
+        String content,
         int orderIndex,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
@@ -18,6 +20,8 @@ public record LessonResponse(
                 lesson.getChapter().getId(),
                 lesson.getName(),
                 lesson.getLearningObjective(),
+                lesson.getVideoUrl(),
+                lesson.getContent(),
                 lesson.getOrderIndex(),
                 lesson.getCreatedAt(),
                 lesson.getUpdatedAt()

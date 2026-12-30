@@ -10,6 +10,7 @@ public interface AuthService {
     UserResponse register(RegisterRequest request);
     AuthResponse login(LoginRequest request);
     AuthResponse loginWithGoogle(String credential);
+    AuthResponse loginWithFacebook(String accessToken);
     AuthResponse refresh(RefreshTokenRequest request);
     void logout(RefreshTokenRequest request);
 }

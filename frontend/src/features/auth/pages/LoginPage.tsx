@@ -14,16 +14,34 @@ type GoogleIdentitySdk = {
       }) => void;
       renderButton: (
         parent: HTMLElement,
-        options: { theme: 'outline'; size: 'large'; text: 'signin_with'; shape: 'rectangular'; width: number; locale: string },
+        options: { type: 'icon'; theme: 'outline'; size: 'large'; shape: 'circle'; locale: string },
       ) => void;
     };
   };
 };
 
+type FacebookLoginResponse = {
+  authResponse?: { accessToken: string };
+};
+
+type FacebookSdk = {
+  init: (options: { appId: string; xfbml: boolean; version: string }) => void;
+  login: (callback: (response: FacebookLoginResponse) => void, options: { scope: string }) => void;
+};
+
+declare global {
+  interface Window {
+    FB?: FacebookSdk;
+    fbAsyncInit?: () => void;
+  }
+}
+
 export const LoginPage: React.FC = () => {
-  const { login, loginWithGoogle } = useAuth();
+  const { login, loginWithGoogle, loginWithFacebook } = useAuth();
   const navigate = useNavigate();
   const googleButtonRef = useRef<HTMLDivElement>(null);
+  const initializedGoogleClientIdRef = useRef<string | null>(null);
+  const [facebookReady, setFacebookReady] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -31,6 +49,8 @@ export const LoginPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const facebookAppId = import.meta.env.VITE_FACEBOOK_APP_ID;
+  const facebookGraphVersion = import.meta.env.VITE_FACEBOOK_GRAPH_VERSION || 'v27.0';
 
   const handleGoogleCredential = async (credential: string) => {
     setError('');
@@ -45,6 +65,64 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const handleFacebookLogin = () => {
+    if (!window.FB || !facebookReady) return;
+    setError('');
+    if (window.location.protocol !== 'https:') {
+      setError('Đăng nhập Facebook yêu cầu HTTPS. Hãy mở ứng dụng qua địa chỉ HTTPS.');
+      return;
+    }
+    setLoading(true);
+    try {
+      window.FB.login(({ authResponse }) => {
+        if (!authResponse?.accessToken) {
+          setLoading(false);
+          return;
+        }
+
+        void loginWithFacebook(authResponse.accessToken)
+          .then(() => navigate('/dashboard'))
+          .catch((err) => setError(extractErrorMessage(err, 'Đăng nhập bằng Facebook thất bại')))
+          .finally(() => setLoading(false));
+      }, { scope: 'public_profile,email' });
+    } catch (err) {
+      setLoading(false);
+      setError(extractErrorMessage(err, 'Không thể mở cửa sổ đăng nhập Facebook'));
+    }
+  };
+
+  useEffect(() => {
+    if (!facebookAppId) return;
+
+    let cancelled = false;
+    const initializeFacebook = () => {
+      if (cancelled || !window.FB) return;
+      window.FB.init({ appId: facebookAppId, xfbml: false, version: facebookGraphVersion });
+      setFacebookReady(true);
+    };
+
+    if (window.FB) {
+      initializeFacebook();
+      return () => { cancelled = true; };
+    }
+
+    window.fbAsyncInit = initializeFacebook;
+    const script = document.createElement('script');
+    script.src = 'https://connect.facebook.net/vi_VN/sdk.js';
+    script.async = true;
+    script.defer = true;
+    script.crossOrigin = 'anonymous';
+    script.onerror = () => {
+      if (!cancelled) setError('Không thể tải dịch vụ đăng nhập Facebook');
+    };
+    document.body.appendChild(script);
+
+    return () => {
+      cancelled = true;
+      if (window.fbAsyncInit === initializeFacebook) window.fbAsyncInit = undefined;
+    };
+  }, [facebookAppId, facebookGraphVersion]);
+
   useEffect(() => {
     const buttonContainer = googleButtonRef.current;
     if (!googleClientId || !buttonContainer) return;
@@ -58,18 +136,20 @@ export const LoginPage: React.FC = () => {
         return;
       }
 
-      google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: ({ credential }) => {
-          void handleGoogleCredential(credential);
-        },
-      });
+      if (initializedGoogleClientIdRef.current !== googleClientId) {
+        google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: ({ credential }) => {
+            void handleGoogleCredential(credential);
+          },
+        });
+        initializedGoogleClientIdRef.current = googleClientId;
+      }
       google.accounts.id.renderButton(buttonContainer, {
+        type: 'icon',
         theme: 'outline',
         size: 'large',
-        text: 'signin_with',
-        shape: 'rectangular',
-        width: Math.min(buttonContainer.clientWidth, 400),
+        shape: 'circle',
         locale: 'vi',
       });
     };
@@ -201,27 +281,77 @@ export const LoginPage: React.FC = () => {
           <span>HOẶC</span>
           <span className="h-px flex-1 bg-slate-200" />
         </div>
-        {googleClientId ? (
-          <div ref={googleButtonRef} className="flex min-h-10 justify-center" />
-        ) : (
-          <>
-            <button
-              type="button"
-              disabled
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 opacity-75"
+        <div className="flex justify-center gap-4">
+          {googleClientId ? (
+            <div
+              className="relative h-12 w-12 rounded-full"
+              aria-label="Đăng nhập bằng Google"
+              title="Đăng nhập bằng Google"
             >
-              <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
+              <span aria-hidden="true" className="absolute inset-0 rounded-full border border-slate-300 bg-white" />
+              <div ref={googleButtonRef} className="absolute inset-0 z-10 opacity-0" />
+              <svg aria-hidden="true" viewBox="4 4 40 40" className="pointer-events-none absolute left-3 top-3 z-20 h-6 w-6">
                 <path fill="#4285F4" d="M43.611 20.083H42V20H24v8h11.303C33.653 32.657 29.223 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.045 6.053 29.281 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917Z" />
                 <path fill="#34A853" d="M24 44c5.176 0 9.86-1.981 13.409-5.208l-6.19-5.238C29.14 35.1 26.715 36 24 36c-5.202 0-9.617-3.317-11.284-7.946l-6.525 5.03C9.507 39.836 16.243 44 24 44Z" />
                 <path fill="#FBBC05" d="M12.716 28.054A11.94 11.94 0 0 1 12 24c0-1.563.3-3.055.84-4.43l-6.534-4.88A19.9 19.9 0 0 0 4 24c0 2.562.482 5.01 1.349 7.263l7.367-3.209Z" />
                 <path fill="#EA4335" d="M24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.045 6.053 29.281 4 24 4c-7.682 0-14.344 4.337-17.694 10.691l6.574 4.819C14.661 15.108 18.968 12 24 12Z" />
               </svg>
-              <span>Đăng nhập bằng Google</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-label="Google chưa cấu hình"
+              title="Google chưa cấu hình"
+              className="flex h-12 w-12 items-center justify-center rounded-full border border-slate-300 bg-white opacity-60"
+            >
+              <svg aria-hidden="true" viewBox="4 4 40 40" className="h-6 w-6">
+                <path fill="#4285F4" d="M43.611 20.083H42V20H24v8h11.303C33.653 32.657 29.223 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.045 6.053 29.281 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917Z" />
+                <path fill="#34A853" d="M24 44c5.176 0 9.86-1.981 13.409-5.208l-6.19-5.238C29.14 35.1 26.715 36 24 36c-5.202 0-9.617-3.317-11.284-7.946l-6.525 5.03C9.507 39.836 16.243 44 24 44Z" />
+                <path fill="#FBBC05" d="M12.716 28.054A11.94 11.94 0 0 1 12 24c0-1.563.3-3.055.84-4.43l-6.534-4.88A19.9 19.9 0 0 0 4 24c0 2.562.482 5.01 1.349 7.263l7.367-3.209Z" />
+                <path fill="#EA4335" d="M24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.045 6.053 29.281 4 24 4c-7.682 0-14.344 4.337-17.694 10.691l6.574 4.819C14.661 15.108 18.968 12 24 12Z" />
+              </svg>
             </button>
-            <p className="mt-2 text-center text-xs text-slate-500">
-              Chưa cấu hình VITE_GOOGLE_CLIENT_ID
-            </p>
-          </>
+          )}
+
+          {facebookAppId ? (
+            <button
+              type="button"
+              onClick={handleFacebookLogin}
+              disabled={loading || !facebookReady}
+              aria-label="Đăng nhập bằng Facebook"
+              title={facebookReady ? 'Đăng nhập bằng Facebook' : 'Đang kết nối Facebook...'}
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-[#1877F2] text-white transition hover:bg-[#166FE5] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 fill-white">
+                <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437h-3.05V12.07h3.05V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.235 2.686.235v2.97h-1.513c-1.49 0-1.954.93-1.954 1.885v2.267h3.328l-.532 3.492h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+              </svg>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-label="Facebook chưa cấu hình"
+              title="Facebook chưa cấu hình"
+              className="flex h-12 w-12 cursor-not-allowed items-center justify-center rounded-full bg-[#1877F2] opacity-50"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 fill-white">
+                <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437h-3.05V12.07h3.05V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.235 2.686.235v2.97h-1.513c-1.49 0-1.954.93-1.954 1.885v2.267h3.328l-.532 3.492h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+              </svg>
+            </button>
+          )}
+        </div>
+        <p className="mx-auto mt-4 max-w-xs text-center text-xs leading-5 text-slate-500">
+          Bằng việc đăng nhập, bạn đồng ý với{' '}
+          <Link to="/terms" className="font-medium text-indigo-600 underline-offset-2 hover:underline">Điều khoản dịch vụ</Link>
+          {' '}&amp;{' '}
+          <Link to="/privacy" className="font-medium text-indigo-600 underline-offset-2 hover:underline">Chính sách bảo mật</Link>
+          {' '}của AI Study Assistant.
+        </p>
+        {(!googleClientId || !facebookAppId) && (
+          <p className="mt-2 text-center text-xs text-slate-500">
+            Cấu hình Google/Facebook App ID để bật đăng nhập tương ứng.
+          </p>
         )}
 
         <p className="mt-6 text-center text-sm text-slate-600">

@@ -49,6 +49,8 @@ export interface Lesson {
   chapterId: number;
   name: string;
   learningObjective: string;
+  videoUrl?: string;
+  content?: string;
   orderIndex: number;
   createdAt: string;
   updatedAt: string;

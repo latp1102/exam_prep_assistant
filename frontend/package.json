@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "setup:https": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/create-local-cert.ps1",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js"

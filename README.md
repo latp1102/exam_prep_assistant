@@ -7,7 +7,7 @@
 ## Tính năng hiện có
 
 - Đăng ký/đăng nhập, hồ sơ cá nhân và xác thực JWT với refresh token.
-- Quản lý môn học, chương và bài học; tải tài liệu PDF/DOCX tối đa 20 MB và theo dõi trạng thái trích xuất.
+- Quản lý môn học, chương và bài học (mục tiêu, nội dung, video); có thể mở quiz theo môn/chương từ trang chi tiết môn học. Tải tài liệu PDF/DOCX tối đa 20 MB và theo dõi trạng thái trích xuất.
 - Quản lý câu hỏi thủ công; sinh câu hỏi từ tài liệu bằng Gemini hoặc OpenAI ở chế độ xem trước, sau đó người dùng chọn và duyệt trước khi lưu.
 - Tạo đề thi theo môn/chương, độ khó, số câu và thời lượng; lưu câu trả lời, nộp bài và xem lại đáp án đúng/sai. Có thể yêu cầu AI giải thích đáp án trên trang kết quả.
 - Dashboard lấy thống kê từ bài thi đã lưu: tiến độ điểm, chủ đề có ít nhất 2 câu trả lời và tỷ lệ đúng dưới 60%, cùng gợi ý luyện chương. Lịch sử thi hỗ trợ tiếp tục bài chưa nộp và mở lại kết quả.
@@ -45,6 +45,12 @@ Cần Docker Engine và Docker Compose plugin. Từ thư mục gốc:
 
    Đặt `JWT_SECRET` ngẫu nhiên dài ít nhất 32 ký tự, `MYSQL_PASSWORD` và `MYSQL_ROOT_PASSWORD`. Đặt `AI_API_KEY` nếu muốn dùng sinh câu hỏi/giải thích AI. Có thể đặt cả `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` để tạo admin khi khởi động lần đầu; để trống nếu không cần.
 
+   Để bật đăng nhập Facebook, điền `FACEBOOK_APP_ID` và `FACEBOOK_APP_SECRET` của Meta app trong `.env` ở thư mục gốc. App ID được truyền vào frontend khi build; App Secret chỉ được backend sử dụng để xác minh access token. Với Docker Compose, build lại web và API sau khi đổi cấu hình:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
 2. Build và chạy:
 
    ```bash
@@ -74,7 +80,7 @@ Cần JDK 17; không cần MySQL để chạy test:
 
 ### Frontend
 
-Cần Node.js 20+. Backend cần chạy tại `http://localhost:8080`; Vite proxy `/api` đến địa chỉ này theo mặc định. Tại thư mục `frontend`:
+Cần Node.js 20+. Backend cần chạy tại `http://localhost:8080`; Vite proxy `/api` đến địa chỉ này theo mặc định. Để đăng nhập Facebook khi chạy frontend riêng, sao chép `frontend/.env.example` thành `frontend/.env` và đặt `VITE_FACEBOOK_APP_ID` bằng cùng App ID trong `.env` gốc. Backend vẫn cần `FACEBOOK_APP_ID` và `FACEBOOK_APP_SECRET` trong môi trường của nó. Tại thư mục `frontend`:
 
 ```bash
 npm ci
